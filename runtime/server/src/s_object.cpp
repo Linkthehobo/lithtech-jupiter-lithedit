@@ -32,6 +32,10 @@
 #include "dhashtable.h"
 #include "s_client.h"
 #include "ltobjectcreate.h"
+#ifdef LITHEDIT
+#include <map>
+#include <string>
+#endif
 
 
 
@@ -336,6 +340,15 @@ void FullObjectUpdate(LTObject *pObj)
 // ----------------------------------------------------------------------- //
 LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObjects, uint32 nObjectDataOffset)
 {
+#ifdef LITHEDIT
+    struct ModelCounts
+    {
+        unsigned created = 0;
+        unsigned failed = 0;
+        unsigned hidden = 0;
+    };
+    std::map<std::string, ModelCounts> models;
+#endif
     uint32 i, k, nObjects, nProperties, objStartPos;
     uint16 propLen, objDataLen;
     char typeName[256], propName[256];
@@ -527,6 +540,19 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
 			{
 	            dResult = sm_AddObjectToWorld(pObject, pClass, &createStruct,
 		            INVALID_OBJECTID, OBJECTCREATED_WORLDFILE, &pObj);
+#ifdef LITHEDIT
+                if (createStruct.m_ObjectType == OT_MODEL)
+                {
+                    auto& counts = models[typeName];
+                    const Model* model = dResult == LT_OK && pObj ? pObj->ToModel()->GetModelDB() : nullptr;
+                    if (model && !_stricmp(model->GetFilename(), createStruct.m_Filename))
+                        ++counts.created;
+                    else
+                        ++counts.failed;
+                    if (!(createStruct.m_Flags & FLAG_VISIBLE))
+                        ++counts.hidden;
+                }
+#endif
 			}
 			else
 				dResult = LT_OK;
@@ -537,6 +563,11 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
         }
     }
 
+#ifdef LITHEDIT
+    for (const auto& entry : models)
+        fprintf(stderr, "lithedit: models %s created=%u failed=%u hidden=%u\n",
+            entry.first.c_str(), entry.second.created, entry.second.failed, entry.second.hidden);
+#endif
 	g_pServerMgr->m_pCurOCS = pOldOCS;
 
     if (pStream->ErrorStatus() != LT_OK)
