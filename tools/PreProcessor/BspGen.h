@@ -82,8 +82,6 @@
 		// Private member functions
 		public:
 
-			// Initial data structuring routines.
-			bool				MinimizeNodePolySize(NODEREF iNode, CReal maxX, CReal maxY);
 
 
 		// Actual BSP generation routines.

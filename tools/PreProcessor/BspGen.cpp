@@ -20,6 +20,8 @@
 #include "splitpoly.h"
 #include "processing.h"
 #include "preworld.h"
+#include <unordered_map>
+#include <vector>
 
 
 #define POLYTYPE_SKY				0
@@ -191,44 +193,33 @@ inline void ParentizeNode(CPreWorld *pWorld, CNode *pParent, NODEREF child, int 
 }
 
 
-static void GetNodesWithPoly(CMoArray<CNode*> &nodeList, CPrePoly *pPoly, CNode *pRoot)
+using PolyNodes = std::unordered_map<CPrePoly*, std::vector<CNode*>>;
+
+static void IndexPolyNodes(PolyNodes &nodes, CNode *pRoot)
 {
 	while (IsValidNode(pRoot))
 	{
-		if(pRoot->m_pPoly == pPoly)
-			nodeList.Append(pRoot);
+		nodes[pRoot->m_pPoly].push_back(pRoot);
 
-		GetNodesWithPoly(nodeList, pPoly, pRoot->m_Sides[0]);
+		IndexPolyNodes(nodes, pRoot->m_Sides[0]);
 
 		pRoot = pRoot->m_Sides[1];
 	}
 }
 
 
-// Filters the poly into the tree.  Returns TRUE if it hits pNode.
-static bool IsPolyInNodeSpace(CNode *pRoot, CNode *pNode, CPrePoly *pPoly)
+// The target is reachable only if the polygon passes every ancestor on its path.
+static bool IsPolyInNodeSpace(CNode *pNode, CPrePoly *pPoly)
 {
-	static SplitStruct splitStruct;
-	PolySide side;
-
-	if(!IsValidNode(pRoot))
-		return false;
-	
-	if(pRoot == pNode)
-		return true;
-
-	side = GetPolySide(pRoot->m_pPoly->GetPlane(), pPoly, &splitStruct);
-	if(side == Intersect)
+	SplitStruct splitStruct;
+	while (CNode *pParent = pNode->m_pParentNode)
 	{
-		if(IsPolyInNodeSpace(pRoot->m_Sides[0], pNode, pPoly))
-			return true;
-
-		return IsPolyInNodeSpace(pRoot->m_Sides[1], pNode, pPoly);
+		const PolySide side = GetPolySide(pParent->m_pPoly->GetPlane(), pPoly, &splitStruct);
+		if (side != Intersect && pParent->m_Sides[side] != pNode)
+			return false;
+		pNode = pParent;
 	}
-	else
-	{
-		return IsPolyInNodeSpace(pRoot->m_Sides[side], pNode, pPoly);
-	}
+	return true;
 }
 
 
@@ -375,7 +366,7 @@ bool CBspGen::GenerateBspTree(CBspGenOptions *pOptions)
 //      Purpose:        Splits the polygon into pieces of the given size if necessary.
 // ----------------------------------------------------------------------- //
 
-bool CBspGen::MinimizeNodePolySize(NODEREF inNode, CReal maxX, CReal maxY)
+static void MinimizeNodePolySize(CPreWorld *pWorld, PolyNodes &nodes, CNode *pNode, CReal maxX, CReal maxY)
 {
 	CNode				*pNewNode;
 	bool				bRoot;
@@ -388,12 +379,10 @@ bool CBspGen::MinimizeNodePolySize(NODEREF inNode, CReal maxX, CReal maxY)
 	CPrePoly			*sides[2];
 	CNode				*pNodes[2];
 	SplitStruct			splitStruct;
-	CMoArray<CNode*>	nodeList;
 	bool				bIsIn[2];
 	CPrePoly			*pInsidePoly;
 
 
-	CNode*			pNode = m_pWorld->GetNode(inNode);
 	CPrePoly*		pPoly = pNode->m_pPoly;
 	CPreSurface*	pSurface = pPoly->GetSurface();
 
@@ -430,7 +419,7 @@ bool CBspGen::MinimizeNodePolySize(NODEREF inNode, CReal maxX, CReal maxY)
 	
 	if(!bSplit)
 	{
-		return false;
+		return;
 	}
 	
 
@@ -441,82 +430,86 @@ bool CBspGen::MinimizeNodePolySize(NODEREF inNode, CReal maxX, CReal maxY)
 	ASSERT( side == Intersect );
 	if(side != Intersect)
 	{
-		return false;
+		return;
 	}		
 
 	if(!::SplitPoly(&splitPlane, pPoly, sides, &splitStruct))
 	{
 		DeletePoly(sides[0]);
 		DeletePoly(sides[1]);
-		return false;
+		return;
 	}
 
-	sides[0]->FindTextureOrigin(NULL, TRUE, (float)m_pWorld->GetLMGridSize(pPoly));
-	sides[1]->FindTextureOrigin(NULL, TRUE, (float)m_pWorld->GetLMGridSize(pPoly));
+	sides[0]->FindTextureOrigin(NULL, TRUE, (float)pWorld->GetLMGridSize(pPoly));
+	sides[1]->FindTextureOrigin(NULL, TRUE, (float)pWorld->GetLMGridSize(pPoly));
 
 
 	// Update all the nodes with this poly.
-	GetNodesWithPoly(nodeList, pPoly, m_pWorld->m_RootNode);
-	for(i=0; i < nodeList; i++)
+	auto entry = nodes.find(pPoly);
+	auto nodeList = std::move(entry->second);
+	nodes.erase(entry);
+	for (CNode *pNode : nodeList)
 	{
-		pNode = nodeList[i];
+		pNode->m_bPostRemove = TRUE;
 
-		bIsIn[0] = IsPolyInNodeSpace(m_pWorld->m_RootNode, pNode, sides[0]);
-		bIsIn[1] = IsPolyInNodeSpace(m_pWorld->m_RootNode, pNode, sides[1]);
+		bIsIn[0] = IsPolyInNodeSpace(pNode, sides[0]);
+		bIsIn[1] = IsPolyInNodeSpace(pNode, sides[1]);
 
 		if((bIsIn[0] + bIsIn[1]) < 2)
 		{
 			pInsidePoly = bIsIn[0] ? sides[0] : sides[1];
 
-			pNewNode = AddNode(m_pWorld->m_Nodes, pInsidePoly->GetPlane(), pInsidePoly);
-			ParentizeNode(m_pWorld, pNewNode, pNode->m_Sides[FrontSide], FrontSide);
-			ParentizeNode(m_pWorld, pNewNode, pNode->m_Sides[BackSide], BackSide);
+			pNewNode = AddNode(pWorld->m_Nodes, pInsidePoly->GetPlane(), pInsidePoly);
+			nodes[pInsidePoly].push_back(pNewNode);
+			ParentizeNode(pWorld, pNewNode, pNode->m_Sides[FrontSide], FrontSide);
+			ParentizeNode(pWorld, pNewNode, pNode->m_Sides[BackSide], BackSide);
 
 			// Replace this node..  note: it doesn't just replace m_pPoly because the
 			// loop over MinimizeNodePolySize assumes that new nodes will go on the end
 			// so it doesn't have to keep reiterating.
-			parentSide = GetParentSide(m_pWorld, pNode, bRoot);
+			parentSide = GetParentSide(pWorld, pNode, bRoot);
 			if(bRoot)
 			{
-				m_pWorld->m_RootNode = pNewNode;
+				pWorld->m_RootNode = pNewNode;
 				pNewNode->m_pParentNode = NULL;
 			}
 			else
 			{
-				ParentizeNode(m_pWorld, pNode->m_pParentNode, pNewNode, parentSide);
+				ParentizeNode(pWorld, pNode->m_pParentNode, pNewNode, parentSide);
 			}
 		}
 		else
 		{
 			// Ok, they both lie in the node's space.
-			pNodes[0] = AddNode(m_pWorld->m_Nodes, sides[0]->GetPlane(), sides[0]);
-			pNodes[1] = AddNode(m_pWorld->m_Nodes, sides[1]->GetPlane(), sides[1]);
+			pNodes[0] = AddNode(pWorld->m_Nodes, sides[0]->GetPlane(), sides[0]);
+			pNodes[1] = AddNode(pWorld->m_Nodes, sides[1]->GetPlane(), sides[1]);
+			nodes[sides[0]].push_back(pNodes[0]);
+			nodes[sides[1]].push_back(pNodes[1]);
 
 			// Insert the two new ones into the BSP correctly.
-			parentSide = GetParentSide(m_pWorld, pNode, bRoot);
+			parentSide = GetParentSide(pWorld, pNode, bRoot);
 			if(bRoot)
 			{
-				m_pWorld->m_RootNode = pNodes[0];
+				pWorld->m_RootNode = pNodes[0];
 				pNodes[0]->m_pParentNode = NULL;
 			}
 			else
 			{
-				ParentizeNode(m_pWorld, pNode->m_pParentNode, pNodes[0], parentSide);
+				ParentizeNode(pWorld, pNode->m_pParentNode, pNodes[0], parentSide);
 			}
 
-			ParentizeNode(m_pWorld, pNodes[0], pNodes[1], FrontSide);
-			ParentizeNode(m_pWorld, pNodes[0], pNode->m_Sides[BackSide], BackSide);
-			ParentizeNode(m_pWorld, pNodes[1], pNode->m_Sides[FrontSide], FrontSide);
-			ParentizeNode(m_pWorld, pNodes[1], NODE_OUT, BackSide);
+			ParentizeNode(pWorld, pNodes[0], pNodes[1], FrontSide);
+			ParentizeNode(pWorld, pNodes[0], pNode->m_Sides[BackSide], BackSide);
+			ParentizeNode(pWorld, pNodes[1], pNode->m_Sides[FrontSide], FrontSide);
+			ParentizeNode(pWorld, pNodes[1], NODE_OUT, BackSide);
 		}
 	}
 
 	
 	// Add the 2 new polies.
-	m_pWorld->m_Polies.Append( sides[0] );
-	m_pWorld->m_Polies.Append( sides[1] );
+	pWorld->m_Polies.Append( sides[0] );
+	pWorld->m_Polies.Append( sides[1] );
 
-	return true;
 }
 
 
@@ -1200,30 +1193,34 @@ bool CBspGen::DoPostProcessing()
 	nStartingNodes = m_pWorld->m_Nodes.GetSize();
 
 
-	// Minimize polygon sizes.
-	iCurNode = 0;
-	for(pos=m_pWorld->m_Nodes; pos; )
+	if (g_pGlobs->m_bLight && !g_pGlobs->m_bVerticesOnly)
 	{
-		// It does GetAt/GetNext here so it'll work if new nodes get added to the
-		// list in between GetAt and GetNext.
-		pNode = m_pWorld->m_Nodes.GetAt(pos);
-		pSurface = pNode->m_pPoly->GetSurface();
-
-		if(pSurface->ShouldLightmap())
+		// Minimize polygon sizes.
+		PolyNodes nodes;
+		IndexPolyNodes(nodes, m_pWorld->m_RootNode);
+		iCurNode = 0;
+		for(pos=m_pWorld->m_Nodes; pos; )
 		{
-			// We use LIGHTMAP_MAX_PIXELS-1 because all lightmaps need one extra pixel
-			// for the last interpolation values.
-			fClampU = (m_pWorld->GetLMGridSize(pSurface) * (g_pGlobs->m_MaxLMSize - 1.0f)) - 0.2f;
-			fClampV = (m_pWorld->GetLMGridSize(pSurface) * (g_pGlobs->m_MaxLMSize - 1.0f)) - 0.2f;
-			MinimizeNodePolySize(pNode, fClampU, fClampV);
+			// It does GetAt/GetNext here so it'll work if new nodes get added to the
+			// list in between GetAt and GetNext.
+			pNode = m_pWorld->m_Nodes.GetAt(pos);
+			pSurface = pNode->m_pPoly->GetSurface();
+
+			if(!pNode->m_bPostRemove && pSurface->ShouldLightmap())
+			{
+				// We use LIGHTMAP_MAX_PIXELS-1 because all lightmaps need one extra pixel
+				// for the last interpolation values.
+				fClampU = (m_pWorld->GetLMGridSize(pSurface) * (g_pGlobs->m_MaxLMSize - 1.0f)) - 0.2f;
+				fClampV = (m_pWorld->GetLMGridSize(pSurface) * (g_pGlobs->m_MaxLMSize - 1.0f)) - 0.2f;
+				MinimizeNodePolySize(m_pWorld, nodes, pNode, fClampU, fClampV);
+			}
+
+			// It does GetAt/GetNext here so it'll work if new nodes get added to the
+			// list in between GetAt and GetNext.
+			m_pWorld->m_Nodes.GetNext(pos);
+			++iCurNode;
 		}
-
-		// It does GetAt/GetNext here so it'll work if new nodes get added to the
-		// list in between GetAt and GetNext.
-		m_pWorld->m_Nodes.GetNext(pos);
-		++iCurNode;
 	}
-
 
 	// Remove all the nodes that got removed during minimization.
 	RemoveUnusedNodes(m_pWorld);
