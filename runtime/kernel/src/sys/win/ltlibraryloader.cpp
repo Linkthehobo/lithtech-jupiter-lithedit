@@ -15,7 +15,26 @@
 
 HLTMODULE LTLibraryLoader::OpenLibrary(const char* pszFileName)
 {
-	return (HLTMODULE)::LoadLibrary(pszFileName);
+#ifdef LITHEDIT
+    // lithedit: game module dependencies may use only the module directory and Windows.
+    const char* name = strrchr(pszFileName, '\\');
+    if (name && (!_stricmp(name, "\\cshell.dll") || !_stricmp(name, "\\object.lto") ||
+                 !_stricmp(name, "\\cres.dll") || !_stricmp(name, "\\sres.dll")))
+    {
+        HMODULE module = LoadLibraryExA(pszFileName, NULL,
+            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (!module)
+            fprintf(stderr, "lithedit: failed loading %s (Win32 error %lu)\n", pszFileName, GetLastError());
+        else
+        {
+            char loaded[MAX_PATH] = {};
+            GetModuleFileNameA(module, loaded, MAX_PATH);
+            fprintf(stderr, "lithedit: loaded module %s\n", loaded);
+        }
+        return (HLTMODULE)module;
+    }
+#endif
+    return (HLTMODULE)::LoadLibrary(pszFileName);
 }
 
 void LTLibraryLoader::CloseLibrary(const HLTMODULE hModule)

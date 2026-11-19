@@ -109,11 +109,13 @@ static bool StartClient(ClientGlob *pGlob)
         }
     }
 
+#ifndef LITHEDIT
     // Add the default engine resource...
     if (!g_CV_NoDefaultEngineRez) 
 	{
         resTrees[nResTrees++] = "engine.rez"; 
     }
+#endif // lithedit: mount only explicitly supplied resource trees.
 
     if (command_line_args->FindArgDash("noinput")) 
 	{
@@ -1014,7 +1016,22 @@ bool SetupArgs(const char* pszCommandLine)
 
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) 
 {
-	LTMemInit();
+#ifdef LITHEDIT
+    // lithedit: check the already resolved DirectInput import before starting the engine.
+    HMODULE input = GetModuleHandleA("dinput8.dll");
+    char modulePath[MAX_PATH] = {};
+    char windows[MAX_PATH] = {};
+    UINT windowsLength = GetSystemWindowsDirectoryA(windows, MAX_PATH);
+    DWORD moduleLength = input ? GetModuleFileNameA(input, modulePath, MAX_PATH) : 0;
+    fprintf(stderr, "lithedit: dinput8.dll %s\n", modulePath);
+    if (!moduleLength || moduleLength >= MAX_PATH || !windowsLength || windowsLength >= MAX_PATH ||
+        _strnicmp(modulePath, windows, windowsLength) || modulePath[windowsLength] != '\\')
+    {
+        fprintf(stderr, "lithedit: dinput8.dll must be loaded from Windows\n");
+        return 1;
+    }
+#endif
+    LTMemInit();
 
     g_EngineStartMS = timeGetTime();
     

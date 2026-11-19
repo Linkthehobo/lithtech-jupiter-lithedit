@@ -293,9 +293,45 @@ LTRESULT GetOrCopyFile( char const* pszFilename,
     return LT_OK;
         }
 
+#ifdef LITHEDIT
+// lithedit: game binaries are staged beside the executable in game\.
+static LTRESULT StagedGameModule(const char* name, char* path, int capacity, bool& copied)
+{
+    copied = false;
+    DWORD length = GetModuleFileNameA(NULL, path, capacity);
+    if (length && length < static_cast<DWORD>(capacity))
+    {
+        char* slash = strrchr(path, '\\');
+        if (slash && (slash - path) + 7 + strlen(name) < static_cast<size_t>(capacity))
+        {
+            strcpy(slash + 1, "game");
+            DWORD directory = GetFileAttributesA(path);
+            if (directory == INVALID_FILE_ATTRIBUTES || !(directory & FILE_ATTRIBUTE_DIRECTORY) ||
+                (directory & FILE_ATTRIBUTE_REPARSE_POINT))
+            {
+                fprintf(stderr, "lithedit: expected a plain staged game directory at %s\n", path);
+                return LT_ERROR;
+            }
+            sprintf(slash + 1, "game\\%s", name);
+            DWORD attributes = GetFileAttributesA(path);
+            if (attributes != INVALID_FILE_ATTRIBUTES &&
+                !(attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+                return LT_OK;
+        }
+    }
+    fprintf(stderr, "lithedit: missing staged game module %s (expected in executable's game directory)\n", name);
+    return LT_ERROR;
+}
+#define LITHEDIT_SERVER_MODULE StagedGameModule
+#define LITHEDIT_CLIENT_MODULE StagedGameModule
+#else
+#define LITHEDIT_SERVER_MODULE GetOrCopyFile
+#define LITHEDIT_CLIENT_MODULE GetOrCopyClientFile
+#endif
+
 LTRESULT dsi_LoadServerObjects(CClassMgr *pClassMgr) 
 {
-    char fileName[256];
+    char fileName[MAX_PATH];
     int status;
     char *pDLLName;
 
@@ -303,7 +339,7 @@ LTRESULT dsi_LoadServerObjects(CClassMgr *pClassMgr)
 
     //Copy the object.lto file out of the res so we can run it.
 	bool bFileCopied = false;
-    if (GetOrCopyFile( pDLLName, fileName, sizeof(fileName), bFileCopied) != LT_OK) 
+    if (LITHEDIT_SERVER_MODULE( pDLLName, fileName, sizeof(fileName), bFileCopied) != LT_OK)
 	{
         sm_SetupError(LT_ERRORCOPYINGFILE, pDLLName);
         RETURN_ERROR_PARAM(1, LoadServerObjects, LT_ERRORCOPYINGFILE, pDLLName);
@@ -329,7 +365,7 @@ LTRESULT dsi_LoadServerObjects(CClassMgr *pClassMgr)
 
     // Get sres.dll.
 	bFileCopied = false;
-    if ((GetOrCopyFile("sres.dll", fileName, sizeof(fileName),bFileCopied) != LT_OK)
+    if ((LITHEDIT_SERVER_MODULE("sres.dll", fileName, sizeof(fileName),bFileCopied) != LT_OK)
         || (bm_BindModule(fileName, bFileCopied, pClassMgr->m_hServerResourceModule) != BIND_NOERROR))
     {
 		cb_UnloadModule( pClassMgr->m_ClassModule );
@@ -513,7 +549,7 @@ LTRESULT dsi_InitClientShellDE()
 
     // Setup the cshell.dll file.
 	bool bFileCopied = false;
-    dResult = GetOrCopyClientFile( "cshell.dll", fileName, sizeof(fileName), bFileCopied );
+    dResult = LITHEDIT_CLIENT_MODULE( "cshell.dll", fileName, sizeof(fileName), bFileCopied );
     if (dResult != LT_OK) {
         g_pClientMgr->SetupError(LT_ERRORCOPYINGFILE, "cshell.dll");
         RETURN_ERROR_PARAM(1, InitClientShellDE, LT_ERRORCOPYINGFILE, "cshell.dll");
@@ -540,7 +576,7 @@ LTRESULT dsi_InitClientShellDE()
 
     //copy the file out of the res file.
 	bFileCopied = false;
-    dResult = GetOrCopyClientFile( "cres.dll", fileName, sizeof(fileName), bFileCopied );
+    dResult = LITHEDIT_CLIENT_MODULE( "cres.dll", fileName, sizeof(fileName), bFileCopied );
     if (dResult != LT_OK) 
 	{
         g_pClientMgr->SetupError(LT_ERRORCOPYINGFILE, "cres.dll");
