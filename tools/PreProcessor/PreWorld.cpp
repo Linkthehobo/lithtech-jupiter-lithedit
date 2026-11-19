@@ -42,10 +42,6 @@ using namespace std;
 //this is neede by DEdit
 
  
-//work around an issue where windows is masking the DrawStatusText function for
-//localization purposes
-#undef DrawStatusText
-
 #include "preworld.h"
 #include "prepoly.h"
 #include "pregeometry.h"

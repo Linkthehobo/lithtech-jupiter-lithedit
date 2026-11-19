@@ -130,7 +130,7 @@ if(BUILD_TRON)
 	add_subdirectory(NOLF2/ServerRes/TRON)		# ServerRes
 endif(BUILD_TRON)
 
-
-								 
-
-	
+# lithedit: build the native editor and world processor with the modern SDK.
+if(BUILD_LITHEDIT AND BUILD_TOOLS)
+    add_subdirectory(tools)
+endif()

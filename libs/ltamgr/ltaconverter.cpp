@@ -201,7 +201,7 @@ double CLTAConverter::StrToReal(const char* pszBuffer)
 // Takes a string buffer and converts it into an integer number.
 // Will return 0 if the string is not valid. Does not support e notation, and instead only
 // supports [-]I format
-int32 CLTAConverter::StrToInt(const char* pszBuffer)
+int32 CLTAConverter::ParseInt(const char* pszBuffer)
 {
 	//make sure the table is set up
 	if(g_bTypeTableInit == false)

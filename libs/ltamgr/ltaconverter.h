@@ -21,7 +21,7 @@ class CLTAConverter
 public:
 
 	//functions for converting from a string to a different format
-	static int32	StrToInt(const char* pszStr);
+	static int32	ParseInt(const char* pszStr);
 	static double	StrToReal(const char* pszStr);
 	static bool		StrToBool(const char* pszStr);
 

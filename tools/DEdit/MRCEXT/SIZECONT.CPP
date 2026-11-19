@@ -695,7 +695,7 @@ void CMRCSizeControlBar::OnNcCalcSize(BOOL bCalcValidRects, NCCALCSIZE_PARAMS FA
     lpncsp->rgrc[0] = rcClient;	
 }
 
-UINT CMRCSizeControlBar::OnNcHitTest(CPoint point) 
+LRESULT CMRCSizeControlBar::OnNcHitTest(CPoint point)
 {
 	if (IsFloating())
 	{	

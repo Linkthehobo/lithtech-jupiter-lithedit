@@ -238,7 +238,7 @@ BOOL CSizableMiniDockFrameWnd::PreCreateWindow(CREATESTRUCT &cs)
 
 
 //-------------------------------------------------------------------
-UINT CSizableMiniDockFrameWnd::OnNcHitTest(CPoint point)
+LRESULT CSizableMiniDockFrameWnd::OnNcHitTest(CPoint point)
 // over-ridden so we can find out the type of the bar in this window
 //-------------------------------------------------------------------
 {

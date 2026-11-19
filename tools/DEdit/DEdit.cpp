@@ -31,6 +31,7 @@
 #include "globalhotkeydb.h"
 #include "dedit_concommand.h"
 #include "tdguard.h"
+#include <shlwapi.h>
 
 #include "newprojectdlg.h"
 #include "keyconfigdlg.h"
@@ -317,7 +318,12 @@ BOOL CDEditApp::InitInstance()
 	m_pMainWnd->MoveWindow(&final, true);
 
 	//now load up the last saved project
-	if(GetApp()->GetOptions().GetMiscOptions()->IsAutoLoadProj())
+	if (!cmdInfo.m_strFileName.IsEmpty() && !stricmp(".dep", PathFindExtensionA(cmdInfo.m_strFileName)))
+	{
+		// lithedit: accept a project path on the command line.
+		GetProjectBar()->Open(cmdInfo.m_strFileName);
+	}
+	else if(GetApp()->GetOptions().GetMiscOptions()->IsAutoLoadProj())
 	{
 		CString sLastProject = GetApp()->GetOptions().GetMiscOptions()->GetStringValue("LastProject", "");
 		if(!sLastProject.IsEmpty())

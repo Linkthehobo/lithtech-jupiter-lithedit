@@ -121,7 +121,7 @@ uint8 GetUint8(const CLTANode* pNode)
 	ASSERT(pNode);
 	ASSERT(pNode->IsAtom());
 
-	return uint8(CLTAConverter::StrToInt(pNode->GetValue()));
+	return uint8(CLTAConverter::ParseInt(pNode->GetValue()));
 }
 
 //gets the value as a boolean
@@ -130,7 +130,7 @@ bool GetBool(const CLTANode* pNode)
 	ASSERT(pNode);
 	ASSERT(pNode->IsAtom());
 
-	return (CLTAConverter::StrToInt(pNode->GetValue())) ? true : false;
+	return (CLTAConverter::ParseInt(pNode->GetValue())) ? true : false;
 }
 
 //gets the value of a node as a uint32
@@ -139,7 +139,7 @@ uint32 GetUint32(const CLTANode* pNode)
 	ASSERT(pNode);
 	ASSERT(pNode->IsAtom());
 
-	return uint32(CLTAConverter::StrToInt(pNode->GetValue()));
+	return uint32(CLTAConverter::ParseInt(pNode->GetValue()));
 }
 
 //gets the value of a node as an int32
@@ -148,7 +148,7 @@ int32 GetInt32(const CLTANode* pNode)
 	ASSERT(pNode);
 	ASSERT(pNode->IsAtom());
 
-	return CLTAConverter::StrToInt(pNode->GetValue());
+	return CLTAConverter::ParseInt(pNode->GetValue());
 }
 
 //gets the value of a node as a float
