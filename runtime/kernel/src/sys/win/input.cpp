@@ -1472,12 +1472,14 @@ void input_ReadInput( InputMgr *pMgr, BYTE *pActionsOn, float axisOffsets[3] )
 
 			memset (data, 0, sizeof(data));
 			
-			if(pDevice->m_bSysMouse)
+#ifndef LITHEDIT
+            if(pDevice->m_bSysMouse)
 			{
 				// This fixes the USB mouse lockups.
 				nEvents = 1;
 			}
 			else
+#endif
 			{
 				nEvents = INPUT_BUFFER_SIZE;
 			}
@@ -1504,7 +1506,18 @@ void input_ReadInput( InputMgr *pMgr, BYTE *pActionsOn, float axisOffsets[3] )
 			if(hResult != DI_OK && hResult != DI_BUFFEROVERFLOW)
 				break;
 
-			// Go through each event and update the associated triggers
+#ifdef LITHEDIT
+            // lithedit: consume the whole mouse batch once, without interpolating old samples.
+            if (DIEFT_GETTYPE(pDevice->m_DeviceType) == DI8DEVTYPE_MOUSE)
+                for (pos = pDevice->m_Triggers; pos; )
+                {
+                    pTrigger = pDevice->m_Triggers.GetNext(pos);
+                    if (pTrigger->m_InputType == Input_RelAxis)
+                        pTrigger->m_State = 0.0f;
+                }
+#endif
+
+            // Go through each event and update the associated triggers
 			// (unless it's a key up event - handle those at the end in
 			//  case there was a down-up combination in the same frame)
 			for(i = 0; i < nEvents; i++)
@@ -1546,7 +1559,15 @@ void input_ReadInput( InputMgr *pMgr, BYTE *pActionsOn, float axisOffsets[3] )
 					continue;
 				}
 
-				// Process all the non-buttons...
+#ifdef LITHEDIT
+                if (DIEFT_GETTYPE(pDevice->m_DeviceType) == DI8DEVTYPE_MOUSE && pTrigger->m_InputType == Input_RelAxis)
+                {
+                    pTrigger->m_State += static_cast<float>(static_cast<int32>(data[i].dwData));
+                    continue;
+                }
+#endif
+
+                // Process all the non-buttons...
 				pTrigger->m_dwBaseUpdateTime = pTrigger->m_dwPrevUpdateTime;
 				pTrigger->m_dwPrevUpdateTime = pTrigger->m_dwUpdateTime;
 				pTrigger->m_dwUpdateTime = dwTickCount;
@@ -1573,7 +1594,11 @@ void input_ReadInput( InputMgr *pMgr, BYTE *pActionsOn, float axisOffsets[3] )
 				{
 					float fCurTriggerState = pTrigger->m_State;
 
-					if( pTrigger->m_InputType != Input_Pov )
+					if( pTrigger->m_InputType != Input_Pov
+#ifdef LITHEDIT
+                        && !(DIEFT_GETTYPE(pDevice->m_DeviceType) == DI8DEVTYPE_MOUSE && pTrigger->m_InputType == Input_RelAxis)
+#endif
+                    )
 					{
 						fCurTriggerState = (pTrigger->m_BaseState + pTrigger->m_PrevState + pTrigger->m_State) / 3.0f;
 						float fInterpolant = (float)g_CV_InputRate / 100.0f;
@@ -1738,7 +1763,9 @@ void input_ReadInput( InputMgr *pMgr, BYTE *pActionsOn, float axisOffsets[3] )
 				}
 			}
 
-			if(nEvents == 0 || !pDevice->m_bSysMouse)
+#ifndef LITHEDIT
+            if(nEvents == 0 || !pDevice->m_bSysMouse)
+#endif
 				break;
 		}
 	
