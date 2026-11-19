@@ -26,6 +26,21 @@
 
 	// Property types.
 	#include "ltserverobj.h"
+	#include <cstring>
+
+	// Property lists share storage when saved. Keep distinct float encodings
+	// (including signed zero) in distinct lists.
+	inline bool SamePropertyFloat(float a, float b)
+	{
+		return std::memcmp(&a, &b, sizeof(float)) == 0;
+	}
+
+	inline bool SamePropertyVector(const LTVector& a, const LTVector& b)
+	{
+		return SamePropertyFloat(a.x, b.x) && SamePropertyFloat(a.y, b.y)
+			&& SamePropertyFloat(a.z, b.z);
+	}
+
 	#include "ltproperty.h"
 
 
@@ -144,7 +159,7 @@
 			{
 				if( CBaseProp::SameAs(pProp) )
 				{
-					if( m_Vector == ((CVectorProp*)pProp)->m_Vector )
+					if( SamePropertyVector(m_Vector, ((CVectorProp*)pProp)->m_Vector) )
 					{
 						return true;
 					}
@@ -179,7 +194,7 @@
 		{
 			if( CBaseProp::SameAs(pProp) )
 			{
-				if( GetEulerAngles() == ((CRotationProp*)pProp)->GetEulerAngles() )
+				if( SamePropertyVector(GetEulerAngles(), ((CRotationProp*)pProp)->GetEulerAngles()) )
 				{
 					return true;
 				}
@@ -237,7 +252,7 @@
 			{
 				if( CBaseProp::SameAs(pProp) )
 				{
-					if( m_Value == ((CRealProp*)pProp)->m_Value )
+					if( SamePropertyFloat(m_Value, ((CRealProp*)pProp)->m_Value) )
 						return true;
 				}
 				return false;

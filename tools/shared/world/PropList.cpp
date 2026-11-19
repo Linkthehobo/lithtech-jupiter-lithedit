@@ -173,7 +173,7 @@ void CVectorProp::LoadDataLTA( CLTANode* pNode )
 
 void CVectorProp::SaveDataLTA( CLTAFile* pFile, uint32 level )
 {
-	pFile->WriteStrF("( data ( vector (%f %f %f) ) ) ", m_Vector.x, m_Vector.y, m_Vector.z );
+	pFile->WriteStrF("( data ( vector (%.9g %.9g %.9g) ) ) ", m_Vector.x, m_Vector.y, m_Vector.z );
 }
 
 void CVectorProp::SaveDataLTA( CLTANodeBuilder &lb )
@@ -249,7 +249,7 @@ void CRotationProp::LoadDataLTA( CLTANode* pNode )
 void CRotationProp::SaveDataLTA( CLTAFile* pFile, uint32 level )
 {
 	// PrependTabs(pFile, level);
-	pFile->WriteStrF("( data (eulerangles (%f %f %f) ) ) ", 
+	pFile->WriteStrF("( data (eulerangles (%.9g %.9g %.9g) ) ) ",
 		m_EulerAngles.x, 
 		m_EulerAngles.y, 
 		m_EulerAngles.z );
@@ -323,7 +323,7 @@ void CRealProp::LoadDataLTA( CLTANode* pNode )
 
 void CRealProp::SaveDataLTA( CLTAFile* pFile, uint32 level )
 {
-	pFile->WriteStrF("( data %f )", m_Value ); 	// file << m_Value;
+	pFile->WriteStrF("( data %.9g )", m_Value ); 	// file << m_Value;
 }
 
 void CRealProp::SaveDataLTA( CLTANodeBuilder &lb  )

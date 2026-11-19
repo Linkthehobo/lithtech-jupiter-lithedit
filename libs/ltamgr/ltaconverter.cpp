@@ -82,120 +82,16 @@ static inline ECharType LTACharType(char ch)
 }
 
 
-// Takes a string buffer and converts it into a double precision floating point number.
-// Will return 0 if the string is not valid. Does not support e notation, and instead only
-// supports [-]I[.DDDDDD] format
+// Accept decimal exponents and preserve signed zero when reading LTA floats.
 double CLTAConverter::StrToReal(const char* pszBuffer)
 {
-	//make sure the table is set up
-	if(g_bTypeTableInit == false)
-	{
-		InitCharTypeTable();
-	}
-
-	//keep track of negative sign
-	int nSign = 1;
-
-	//the type of the current char
-	ECharType eCurrType = INVALID;
-
-	//index into the buffer
-	int nOff = 0;
-
-	//skip over whitespace
-	do {
-		//get the current char type
-		eCurrType = LTACharType(pszBuffer[nOff]);
-
-		//see if we hit the end of the string
-		if(eCurrType == END_OF_STRING)
-			return (double)0;
-
-		//bust out if this isn't a whitespace
-		if(eCurrType != WHITESPACE)
-		{
-			break;
-		}
-
-		//move to the next char
-		nOff++;
-
-	}while(1);
-	
-
-	//see if we hit a sign
-	if(eCurrType == SIGN)
-	{
-		//see if it was neg
-		if(pszBuffer[nOff] == '-')
-		{
-			nSign = -1;
-		}
-
-		//skip on to the next character
-		nOff++;
-		
-		//get the current char type
-		eCurrType = LTACharType(pszBuffer[nOff]);
-	}
-
-	//if this isn't a digit, bail
-	if(eCurrType !=DIGIT)
-	{
-		return (double)0;
-	}
-
-	//the integer part of the number
-	int32 nIntPart = 0;
-
-	//now parse in the integer part
-	while(eCurrType == DIGIT)
-	{
-		//modify the number
-		nIntPart *= 10;
-		nIntPart += (int)(pszBuffer[nOff] - '0');
-
-		//move onto the next character
-		nOff++;
-		
-		//get the current char type
-		eCurrType = LTACharType(pszBuffer[nOff]);
-	}
-
-	//the decimal part of the number (as an integer)
-	int32 nDecPart	= 0;
-	//the divisor of the decimal part to shift it to the right the apprpriate
-	//amount (so the decimal part actually equals nDecPart / nDecDivisor)
-	int32 nDecDivisor = 1;
-
-	//now see if there is a decimal part
-	if(eCurrType == DECIMAL)
-	{
-		//move onto the next character
-		nOff++;
-		
-		//get the current char type
-		eCurrType = LTACharType(pszBuffer[nOff]);
-
-		while(eCurrType == DIGIT)
-		{
-			//modify the decimal part
-			nDecPart *= 10;
-			nDecPart += (int32)(pszBuffer[nOff] - '0');
-
-			//increment the divisor
-			nDecDivisor *= 10;
-
-			//move onto the next character
-			nOff++;
-		
-			//get the current char type
-			eCurrType = LTACharType(pszBuffer[nOff]);
-		}
-	}
-
-	//return the answer
-	return nSign * ((double)nIntPart + (double)nDecPart / (double)nDecDivisor);
+	char* end;
+	const double value = strtod(pszBuffer, &end);
+	if (end == pszBuffer)
+		return 0.0;
+	while (isspace(static_cast<unsigned char>(*end)))
+		++end;
+	return *end == '\0' ? value : 0.0;
 }
 
 // Takes a string buffer and converts it into an integer number.

@@ -1624,10 +1624,15 @@ static void ProbeBoxOverlap(WorldTreeObj* entry, void* context)
     if (!object->IsMainWorldModel() && !(object->m_Flags & FLAG_SOLID))
         return;
 
-    const bool overlaps = !object->HasWorldModel()
-        || DoesBoxIntersectBSP(object->ToWorldModel()->GetValidBsp()->GetRootNode(),
-            query.min, query.max, false);
-    query.blocked = overlaps;
+    if (!object->HasWorldModel())
+    {
+        query.blocked = true;
+        return;
+    }
+
+    const Node* root = object->ToWorldModel()->GetValidBsp()->GetRootNode();
+    query.blocked = DoesBoxIntersectBSP(root, query.min, query.max, false)
+        || (object->IsMainWorldModel() && !ci_IsPointInsideBSP(root, (query.min + query.max) * 0.5f));
 }
 
 extern "C" __declspec(dllexport) bool LithEditBoxIsClear(const LTVector* center, const LTVector* halfDims)
