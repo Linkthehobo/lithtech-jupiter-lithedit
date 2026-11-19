@@ -372,7 +372,7 @@ void CProjectBar::AutoExtractClassIcons()
 
 }
 
-BOOL CProjectBar::Open( const char *pFilename )
+BOOL CProjectBar::Open( const char *pFilename, bool bRestoreLayout )
 {
 	CMoFileIO file;
 	char pathBuffer[MAX_PATH], fileBuffer[MAX_PATH], paletteFilename[MAX_PATH];
@@ -410,7 +410,7 @@ BOOL CProjectBar::Open( const char *pFilename )
 	}
 
 	// Load the layout file.
-	if(GetApp()->GetOptions().GetMiscOptions()->IsLoadLYTFile())
+	if(bRestoreLayout && GetApp()->GetOptions().GetMiscOptions()->IsLoadLYTFile())
 		LoadLayoutFile( pFilename );
 
 	strcpy( m_ProjectFileName, pFilename );

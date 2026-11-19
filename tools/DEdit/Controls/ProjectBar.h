@@ -56,7 +56,7 @@ public:
 	void			DestroyControlWindows();
 
 	// Called to switch level and stuff.
-	BOOL			Open( const char *pFilename );
+	BOOL			Open( const char *pFilename, bool bRestoreLayout = true );
 	BOOL			Save();
 	BOOL			Close();
 
