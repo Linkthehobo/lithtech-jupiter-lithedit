@@ -1014,6 +1014,15 @@ bool SetupArgs(const char* pszCommandLine)
 
 
 
+#ifdef LITHEDIT
+// lithedit: allow the local viewer to shut down normally with a failed automation status.
+static bool s_litheditFailed = false;
+extern "C" __declspec(dllexport) void LitheditSetFailure()
+{
+    s_litheditFailed = true;
+}
+#endif
+
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) 
 {
 #ifdef LITHEDIT
@@ -1059,6 +1068,10 @@ extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPST
         }
     }
 
+#ifdef LITHEDIT
+    if (s_litheditFailed)
+        return 1;
+#endif
     return ret;
 }
 

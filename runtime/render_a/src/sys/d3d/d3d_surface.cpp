@@ -323,6 +323,19 @@ bool d3d_GetScreenFormat(PFormat* pFormat)
 	return d3d_D3DFormatToPFormat(pMode->Format,pFormat);
 }
 
+#ifdef LITHEDIT
+// lithedit: capture the current backbuffer with checked BMP output.
+extern "C" __declspec(dllexport) int LitheditSaveBitmap(const wchar_t* path)
+{
+    IDirect3DSurface9* backBuffer = nullptr;
+    if (FAILED(PD3DDEVICE->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)))
+        return 0;
+    const HRESULT result = D3DXSaveSurfaceToFileW(path, D3DXIFF_BMP, backBuffer, nullptr, nullptr);
+    backBuffer->Release();
+    return SUCCEEDED(result);
+}
+#endif
+
 void d3d_MakeScreenShotBMP(const char *pFilename, uint32 nWidth, uint32 nHeight)
 {
 	LPDIRECT3DSURFACE9 pBackBuffer = NULL; D3DSURFACE_DESC SurfDesc;

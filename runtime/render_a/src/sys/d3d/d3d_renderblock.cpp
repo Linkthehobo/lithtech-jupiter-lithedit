@@ -497,6 +497,16 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 				else if (sTextureName[nCurrTex][0])
 				{
 					pSectionTexture = g_pStruct->GetSharedTexture(sTextureName[nCurrTex]);
+#ifdef LITHEDIT
+                    // lithedit: keep world surfaces visible when their base texture is absent.
+                    const char* extension = strrchr(sTextureName[nCurrTex], '.');
+                    if (!pSectionTexture && nCurrTex == 0 && extension && !_stricmp(extension, ".dtx"))
+                    {
+                        pSectionTexture = g_pStruct->GetSharedTexture("Tex\\Shared\\defaultmetal.dtx");
+                        fprintf(stderr, "lithedit: missing world texture %s (fallback %s)\n",
+                            sTextureName[nCurrTex], pSectionTexture ? "Tex\\Shared\\defaultmetal.dtx" : "unavailable");
+                    }
+#endif
 				}
 				cCurSection.m_pTexture[nCurrTex] = pSectionTexture;
 
