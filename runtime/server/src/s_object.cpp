@@ -33,6 +33,7 @@
 #include "s_client.h"
 #include "ltobjectcreate.h"
 #ifdef LITHEDIT
+#include <algorithm>
 #include <map>
 #include <string>
 #endif
@@ -348,6 +349,8 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
         unsigned hidden = 0;
     };
     std::map<std::string, ModelCounts> models;
+    std::map<std::string, ModelCounts> worldModels;
+    unsigned missingWorldModels = 0;
 #endif
     uint32 i, k, nObjects, nProperties, objStartPos;
     uint16 propLen, objDataLen;
@@ -538,9 +541,57 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
 			uint32 nPreCreateResult = pObject->OnPrecreate(&createStruct, PRECREATE_WORLDFILE);
 			if (nPreCreateResult && ((pClass->m_ClassFlags & CF_CLASSONLY) == 0))
 			{
+#ifdef LITHEDIT
+                bool ownsWorldModel = false;
+                if (createStruct.m_Name[0])
+                {
+                    for (uint32 index = 0; index < world_bsp_server->NumWorldModels(); ++index)
+                    {
+                        const auto* bsp = world_bsp_server->GetWorldModel(index)->OriginalBSP();
+                        if (!(bsp->m_WorldInfoFlags & (WIF_PHYSICSBSP | WIF_VISBSP))
+                            && !_stricmp(bsp->m_WorldName, createStruct.m_Name))
+                        {
+                            ownsWorldModel = true;
+                            break;
+                        }
+                    }
+                }
+                if (ownsWorldModel)
+                {
+                    createStruct.m_ObjectType = OT_WORLDMODEL;
+                    LTStrCpy(createStruct.m_Filename, createStruct.m_Name, sizeof(createStruct.m_Filename));
+                    // lithedit: volume BSPs are useful for inspection but never draw.
+                    const auto* visible = createStruct.m_cProperties.GetProp("Visible");
+                    const bool geometry = !_stricmp(typeName, "TranslucentWorldModel")
+                        || !_stricmp(typeName, "RotatingWorldModel") || !_stricmp(typeName, "Door") || !_stricmp(typeName, "RotatingDoor");
+                    createStruct.m_Flags &= ~FLAG_VISIBLE;
+                    if (geometry && visible && visible->m_Bool)
+                        createStruct.m_Flags |= FLAG_VISIBLE;
+                    const auto* additive = createStruct.m_cProperties.GetProp("Additive");
+                    if (additive && additive->m_Bool)
+                        createStruct.m_Flags2 |= FLAG2_ADDITIVE;
+                }
+                else if (!_stricmp(typeName, "TranslucentWorldModel"))
+                {
+                    ++missingWorldModels;
+                }
+#endif
 	            dResult = sm_AddObjectToWorld(pObject, pClass, &createStruct,
 		            INVALID_OBJECTID, OBJECTCREATED_WORLDFILE, &pObj);
 #ifdef LITHEDIT
+                if (dResult == LT_OK && pObj && (ownsWorldModel || createStruct.m_ObjectType == OT_MODEL))
+                {
+                    const auto* alpha = createStruct.m_cProperties.GetProp("Alpha");
+                    if (alpha && alpha->m_Type == LT_PT_REAL && alpha->m_Float >= 0.0f)
+                        pObj->m_ColorA = static_cast<uint8>((std::min)(alpha->m_Float, 1.0f) * 255.0f);
+                    if (ownsWorldModel)
+                        {
+                        auto& counts = worldModels[typeName];
+                        ++counts.created;
+                        if (!(pObj->m_Flags & FLAG_VISIBLE))
+                            ++counts.hidden;
+                    }
+                }
                 if (createStruct.m_ObjectType == OT_MODEL)
                 {
                     auto& counts = models[typeName];
@@ -564,6 +615,9 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
     }
 
 #ifdef LITHEDIT
+    for (const auto& entry : worldModels)
+        fprintf(stderr, "lithedit: world models %s created=%u visible=%u\n", entry.first.c_str(), entry.second.created, entry.second.created - entry.second.hidden);
+    fprintf(stderr, "lithedit: world models unmatched TranslucentWorldModel=%u\n", missingWorldModels);
     for (const auto& entry : models)
         fprintf(stderr, "lithedit: models %s created=%u failed=%u hidden=%u\n",
             entry.first.c_str(), entry.second.created, entry.second.failed, entry.second.hidden);
