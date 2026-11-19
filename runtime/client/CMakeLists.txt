@@ -236,13 +236,13 @@ if(ENABLE_DIRECTX)	# FIXME: set to find DirectX path
 			ddraw
 			d3d9
 			dxguid
-			dinput8
 			strmiids)
     # lithedit: use the NuGet import library and omit obsolete unused import libraries.
     if(BUILD_LITHEDIT)
-        target_link_libraries(EXE_Lithtech "${LITHEDIT_D3DX_LIBRARY}")
+        # lithedit: dinput8.lib supplies the static joystick data formats. DirectInput8Create is resolved at runtime.
+        target_link_libraries(EXE_Lithtech "${LITHEDIT_D3DX_LIBRARY}" dinput8)
     else()
-        target_link_libraries(EXE_Lithtech d3dx9 DxErr9 dplayx)
+        target_link_libraries(EXE_Lithtech d3dx9 DxErr9 dplayx dinput8)
     endif()
 endif(ENABLE_DIRECTX)
 

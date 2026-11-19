@@ -120,6 +120,11 @@ LTRESULT se_ChangeModelFile(LTObject *pObject, const char* pszFile)
 		Result = g_pServerMgr->LoadModel( "models\\default.ltb", pModel );
 		if( Result == LT_OK )
 		{
+#ifdef LITHEDIT
+            // lithedit: report the requested model when the engine substitutes its default.
+            fprintf(stderr, "lithedit: model failed %s, using default\n",
+                pszFile && *pszFile ? pszFile : "<empty>");
+#endif
 			pModelInstance->BindModelDB(pModel);
 
 			// add do callback to trakers.

@@ -117,8 +117,7 @@ LTRESULT input_GetManager(InputMgr **pMgr);
 // Saves the state of all the input bindings.
 void input_SaveBindings(FILE *fp);
 
+#ifdef LITHEDIT
+bool input_LoadSystemDirectInput();
+#endif
 #endif  // __INPUT_H__
-
-
-
-

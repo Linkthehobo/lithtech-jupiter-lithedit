@@ -206,6 +206,15 @@ LTRESULT CClientMgr::AddSharedTexture3(FileIdentifier *pIdent, SharedTexture* &p
     if (!pTexture->m_pRenderData) 
 	{
         r_BindTexture(pTexture, LTFALSE);
+#ifdef LITHEDIT
+        // lithedit: let world geometry take the missing-texture fallback after a failed bind.
+        if (r_GetRenderStruct()->m_bInitted && !pTexture->m_pRenderData)
+        {
+            fprintf(stderr, "lithedit: texture bind failed %s\n", pIdent->m_Filename);
+            pTexture = LTNULL;
+            return LT_ERROR;
+        }
+#endif
 	}
 
     return LT_OK;

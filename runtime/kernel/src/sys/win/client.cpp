@@ -1026,19 +1026,8 @@ extern "C" __declspec(dllexport) void LitheditSetFailure()
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) 
 {
 #ifdef LITHEDIT
-    // lithedit: check the already resolved DirectInput import before starting the engine.
-    HMODULE input = GetModuleHandleA("dinput8.dll");
-    char modulePath[MAX_PATH] = {};
-    char windows[MAX_PATH] = {};
-    UINT windowsLength = GetSystemWindowsDirectoryA(windows, MAX_PATH);
-    DWORD moduleLength = input ? GetModuleFileNameA(input, modulePath, MAX_PATH) : 0;
-    fprintf(stderr, "lithedit: dinput8.dll %s\n", modulePath);
-    if (!moduleLength || moduleLength >= MAX_PATH || !windowsLength || windowsLength >= MAX_PATH ||
-        _strnicmp(modulePath, windows, windowsLength) || modulePath[windowsLength] != '\\')
-    {
-        fprintf(stderr, "lithedit: dinput8.dll must be loaded from Windows\n");
+    if (!input_LoadSystemDirectInput())
         return 1;
-    }
 #endif
     LTMemInit();
 

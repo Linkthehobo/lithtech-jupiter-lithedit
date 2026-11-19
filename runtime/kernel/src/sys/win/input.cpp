@@ -18,6 +18,37 @@
 #include "ltpvalue.h"
 #include "input.h"
 
+#ifdef LITHEDIT
+// lithedit: resolve the Windows DLL before the engine starts and retain it for the process lifetime.
+static decltype(&DirectInput8Create) s_directInputCreate;
+
+bool input_LoadSystemDirectInput()
+{
+    HMODULE module = LoadLibraryExW(L"dinput8.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    DWORD loadError = module ? ERROR_SUCCESS : GetLastError();
+    if (module)
+    {
+        s_directInputCreate = reinterpret_cast<decltype(s_directInputCreate)>(
+            GetProcAddress(module, "DirectInput8Create"));
+        if (!s_directInputCreate)
+            loadError = GetLastError();
+    }
+
+    char path[MAX_PATH] = {};
+    if (module && GetModuleFileNameA(module, path, MAX_PATH) && s_directInputCreate)
+    {
+        fprintf(stderr, "lithedit: dinput8.dll %s\n", path);
+        return true;
+    }
+
+    fprintf(stderr, "lithedit: could not resolve system dinput8.dll (%lu)\n",
+        loadError ? loadError : GetLastError());
+    if (module)
+        FreeLibrary(module);
+    return false;
+}
+#endif
+
 /*
 
 	LithTech supports:
@@ -1183,7 +1214,11 @@ bool input_Init(InputMgr *pMgr, ConsoleState *pState)
 	g_pInputConsoleState = pState;
 
 	// Create the DirectInput device.
+#ifdef LITHEDIT
+    hResult = s_directInputCreate( (HINSTANCE)dsi_GetInstanceHandle(), DIRECTINPUT_VERSION, IID_IDirectInput8, (LPVOID*)&g_pDirectInput, LTNULL );
+#else
 	hResult = DirectInput8Create( (HINSTANCE)dsi_GetInstanceHandle(), DIRECTINPUT_VERSION, IID_IDirectInput8, (LPVOID*)&g_pDirectInput, LTNULL );
+#endif
 	if( hResult != DI_OK )
 	{
 		return false;
