@@ -321,7 +321,14 @@ BOOL CDEditApp::InitInstance()
 	if (!cmdInfo.m_strFileName.IsEmpty() && !stricmp(".dep", PathFindExtensionA(cmdInfo.m_strFileName)))
 	{
 		// lithedit: accept a project path on the command line.
-		GetProjectBar()->Open(cmdInfo.m_strFileName);
+		if (GetProjectBar()->Open(cmdInfo.m_strFileName))
+		{
+			// The offline launcher supplies the selected world only for this process.
+			char world[MAX_PATH];
+			const DWORD length = GetEnvironmentVariableA("LITHEDIT_OPEN_WORLD", world, MAX_PATH);
+			if (length > 0 && length < MAX_PATH)
+				GetProjectBar()->OpenRegionDoc(world);
+		}
 	}
 	else if(GetApp()->GetOptions().GetMiscOptions()->IsAutoLoadProj())
 	{
