@@ -1605,6 +1605,40 @@ ObjectList* si_GetBoxIntersectors(const LTVector *pMin, const LTVector *pMax)
 	return BFStruct.m_pBoxTouchList;
 }
 
+#ifdef LITHEDIT
+struct ProbeBoxQuery
+{
+    LTVector min, max;
+    bool blocked = false;
+};
+
+static void ProbeBoxOverlap(WorldTreeObj* entry, void* context)
+{
+    if (entry->GetObjType() != WTObj_DObject)
+        return;
+
+    auto& query = *static_cast<ProbeBoxQuery*>(context);
+    auto* object = static_cast<LTObject*>(entry);
+    if (query.blocked)
+        return;
+    if (!object->IsMainWorldModel() && !(object->m_Flags & FLAG_SOLID))
+        return;
+
+    const bool overlaps = !object->HasWorldModel()
+        || DoesBoxIntersectBSP(object->ToWorldModel()->GetValidBsp()->GetRootNode(),
+            query.min, query.max, false);
+    query.blocked = overlaps;
+}
+
+extern "C" __declspec(dllexport) bool LithEditBoxIsClear(const LTVector* center, const LTVector* halfDims)
+{
+    ProbeBoxQuery query{*center - *halfDims, *center + *halfDims};
+    world_bsp_server->ServerTree()->FindObjectsInBox(&query.min, &query.max,
+        ProbeBoxOverlap, &query);
+    return !query.blocked;
+}
+#endif
+
 void si_RelinquishList(ObjectList *pList)
 {
 	if (!pList) 
