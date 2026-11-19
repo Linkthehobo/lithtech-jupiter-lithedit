@@ -100,12 +100,13 @@ private:
 	//---- flags for the video
 	uint32						m_flags;
 
-	CComPtr<IGraphBuilder>  m_pGB;          // GraphBuilder
-	CComPtr<IMediaControl>  m_pMC;          // Media Control
-	CComPtr<IMediaPosition> m_pMP;          // Media Position
-	CComPtr<IMediaEvent>    m_pME;          // Media Event
+	// lithedit: use the COM pointer provided by the bundled DirectShow base classes.
+	QzCComPtr<IGraphBuilder>  m_pGB;          // GraphBuilder
+	QzCComPtr<IMediaControl>  m_pMC;          // Media Control
+	QzCComPtr<IMediaPosition> m_pMP;          // Media Position
+	QzCComPtr<IMediaEvent>    m_pME;          // Media Event
 
-	CComPtr<IBaseFilter>    m_pRenderer;			// our custom renderer
+	QzCComPtr<IBaseFilter>    m_pRenderer;			// our custom renderer
 	CTextureRenderer *		m_pTextureRenderer;	// Pointer to the renderer
 
 	LTRESULT						m_Status;		// Video status 

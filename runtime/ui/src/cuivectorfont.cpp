@@ -33,9 +33,8 @@
 
 #ifdef _MSC_VER
 #include <TCHAR.h>
-#else
-#include <string>
 #endif
+#include <string> // lithedit: modern MSVC requires the explicit string header.
 
 // get the ILTTexInterface from the interface database
 static ILTTexInterface *pTexInterface = NULL;

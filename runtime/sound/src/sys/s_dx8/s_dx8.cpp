@@ -1,5 +1,9 @@
 
 #include "s_dx8.h"
+// lithedit: instantiate the bundled EAX GUIDs without eaxguid.lib.
+#ifdef LITHEDIT_NO_DMUSIC
+#include <initguid.h>
+#endif
 #include "eax.h"
 
 

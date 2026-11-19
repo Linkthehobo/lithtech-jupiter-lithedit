@@ -104,8 +104,6 @@ add_executable (EXE_Lithtech WIN32
 	../kernel/net/src/localdriver.cpp
 	src/ltbenchmark_impl.cpp
 	../kernel/src/sys/win/ltdirectmusic_impl.cpp
-	../kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
-	../kernel/src/sys/win/ltdirectmusicloader.cpp
 	../../sdk/inc/lterror.cpp
 	../kernel/src/sys/win/lthread.cpp
 	src/ltinfo_impl.cpp
@@ -184,6 +182,13 @@ add_executable (EXE_Lithtech WIN32
 	src/sys/win/winclientde_impl.cpp
 	src/sys/win/winconsole_impl.cpp
 	../world/src/world_tree.cpp)
+# lithedit: legacy DirectMusic helpers require headers absent from the modern SDK.
+if(NOT BUILD_LITHEDIT)
+    target_sources(EXE_Lithtech PRIVATE
+        ../kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
+        ../kernel/src/sys/win/ltdirectmusicloader.cpp)
+endif()
+
 set_target_properties(EXE_Lithtech
 	PROPERTIES OUTPUT_NAME Lithtech)
 	
@@ -229,13 +234,16 @@ if(ENABLE_DIRECTX)	# FIXME: set to find DirectX path
 		#endif(CMAKE_CL_64)
 		target_link_libraries(EXE_Lithtech
 			ddraw
-			d3dx9
 			d3d9
-			DxErr9
 			dxguid
-			dplayx
 			dinput8
 			strmiids)
+    # lithedit: use the NuGet import library and omit obsolete unused import libraries.
+    if(BUILD_LITHEDIT)
+        target_link_libraries(EXE_Lithtech "${LITHEDIT_D3DX_LIBRARY}")
+    else()
+        target_link_libraries(EXE_Lithtech d3dx9 DxErr9 dplayx)
+    endif()
 endif(ENABLE_DIRECTX)
 
 target_link_libraries(EXE_Lithtech

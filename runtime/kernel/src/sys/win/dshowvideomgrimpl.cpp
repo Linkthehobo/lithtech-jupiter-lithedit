@@ -330,11 +330,11 @@ LTRESULT DShowVideoInst::InitVideo( const char *pFilename, uint32 flags)
 {
 	HRESULT hr = S_OK;
 
-	TCHAR strFileName[MAX_PATH];
+	char strFileName[MAX_PATH];
 	WCHAR wFileName[MAX_PATH];
 
-	CComPtr<IBaseFilter>    pFSrc;          // Source Filter
-	CComPtr<IPin>           pFSrcPinOut;    // Source Filter Output Pin
+	QzCComPtr<IBaseFilter>    pFSrc;          // Source Filter
+	QzCComPtr<IPin>           pFSrcPinOut;    // Source Filter Output Pin
 
 
 	// Renderer must be initialized and have a renderer available
@@ -348,19 +348,19 @@ LTRESULT DShowVideoInst::InitVideo( const char *pFilename, uint32 flags)
 	// Use the standard win32 API to do this.
 	strFileName[0] = 0;
 
-	(void)StringCchCat( strFileName, NUMELMS(strFileName), pFilename );
+	(void)StringCchCatA( strFileName, NUMELMS(strFileName), pFilename );
 
 	strFileName[MAX_PATH-1] = 0;  // NULL-terminate
 
-	wFileName[MAX_PATH-1] = 0;    // NULL-terminate
-
-	USES_CONVERSION;
-
-	(void)StringCchCopyW(wFileName, NUMELMS(wFileName), T2W(strFileName));
+	// lithedit: convert the engine's ANSI path without ATL.
+	if (!MultiByteToWideChar(CP_ACP, 0, strFileName, -1, wFileName, NUMELMS(wFileName)))
+	{
+		RETURN_ERROR_PARAM(1, DShowVideoInst::InitBaseVideo, LT_MISSINGFILE, "DShow path conversion failed");
+	}
 
 
 	// Create our filter graph
-	if (FAILED(m_pGB.CoCreateInstance(CLSID_FilterGraph, NULL, CLSCTX_INPROC)))
+	if (FAILED(CoCreateInstance(CLSID_FilterGraph, NULL, CLSCTX_INPROC, IID_PPV_ARGS(&m_pGB))))
 	{
 		RETURN_ERROR_PARAM(1, DShowVideoInst::InitBaseVideo, LT_MISSINGFILE, "DShow Open failed");
 	}
@@ -390,11 +390,11 @@ LTRESULT DShowVideoInst::InitVideo( const char *pFilename, uint32 flags)
 	// Special case for windows media files -> asf wmv and wma
 	if (IsWindowsMediaFile(strFileName))
 	{
-		CComPtr<IBaseFilter>    pReader;						// Source Reader ( will be released when it goes out of scope )
-		CComPtr<IFileSourceFilter> pFileSource = NULL;	// SourceFile Loader ( will be released when it goes out of scope )
+		QzCComPtr<IBaseFilter>    pReader;						// Source Reader ( will be released when it goes out of scope )
+		QzCComPtr<IFileSourceFilter> pFileSource = NULL;	// SourceFile Loader ( will be released when it goes out of scope )
 
 		// Load the improved ASF reader filter by CLSID ( qasf.dll )
-		if(FAILED(hr = pReader.CoCreateInstance(CLSID_WMAsfReader, NULL, CLSCTX_INPROC )))
+		if(FAILED(hr = CoCreateInstance(CLSID_WMAsfReader, NULL, CLSCTX_INPROC, IID_PPV_ARGS(&pReader))))
 		{
 			RETURN_ERROR_PARAM(1, DShowVideoInst::InitBaseVideo, LT_MISSINGFILE, "Failed to create WMAsfFilter!");
 		}
@@ -471,9 +471,9 @@ LTRESULT DShowVideoInst::InitVideo( const char *pFilename, uint32 flags)
 
 
 	// Get the graph's media control, event & position interfaces
-	m_pGB.QueryInterface(&m_pMC);
-	m_pGB.QueryInterface(&m_pMP);
-	m_pGB.QueryInterface(&m_pME);
+	m_pGB->QueryInterface(IID_PPV_ARGS(&m_pMC));
+	m_pGB->QueryInterface(IID_PPV_ARGS(&m_pMP));
+	m_pGB->QueryInterface(IID_PPV_ARGS(&m_pME));
 
 	// Start the graph running;
 	if (FAILED(hr = m_pMC->Run()))
@@ -984,7 +984,7 @@ HRESULT CTextureRenderer::SetMediaType(const CMediaType *pmt)
 	}
 
 
-	CComPtr<IDirect3DSurface9> pSurf;
+	QzCComPtr<IDirect3DSurface9> pSurf;
 
 	if (SUCCEEDED(hr = m_pTexture->GetSurfaceLevel(0, &pSurf)))
 	{

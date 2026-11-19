@@ -1,5 +1,7 @@
 #include <d3dx9shader.h>
 #include <iltclient.h>
+#include <list>
+#include <string> // lithedit: declare the path container types directly.
 
 class LTEffectInclude : public ID3DXInclude
 {

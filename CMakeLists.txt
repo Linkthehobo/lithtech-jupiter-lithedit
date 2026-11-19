@@ -1,6 +1,22 @@
 cmake_minimum_required (VERSION 2.8)
 project (Lithtech)
 
+# lithedit: use the modern Windows SDK and the x86 NuGet D3DX9 package.
+option(BUILD_LITHEDIT "Build the Lithedit runtime with the modern Windows SDK" OFF)
+if(BUILD_LITHEDIT)
+    set(LITHEDIT_D3DX_ROOT "" CACHE PATH "D3DX NuGet build/native directory")
+    set(LITHEDIT_D3DX_LIBRARY "${LITHEDIT_D3DX_ROOT}/release/lib/x86/d3dx9.lib")
+    if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+        message(FATAL_ERROR "BUILD_LITHEDIT requires Windows x86")
+    endif()
+    if(NOT EXISTS "${LITHEDIT_D3DX_ROOT}/include/d3dx9.h" OR NOT EXISTS "${LITHEDIT_D3DX_LIBRARY}")
+        message(FATAL_ERROR "Set LITHEDIT_D3DX_ROOT to the x86 D3DX NuGet build/native directory")
+    endif()
+    add_definitions(-DLITHEDIT_NO_DMUSIC)
+    include_directories("${LITHEDIT_D3DX_ROOT}/include" "${CMAKE_CURRENT_SOURCE_DIR}/libs/lithedit_compat")
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+endif()
+
 option(BUILD_ENGINE "Build engine" ON)
 option(BUILD_NOLF2 "Build No One Lives Forever 2 game code" ON)
 option(BUILD_TRON "Build Tron 2.0 game code" OFF)

@@ -176,7 +176,7 @@ typedef struct {
 #include <tchar.h>
 
 #define NO_SHLWAPI_STRFCNS
-#include <atlbase.h>
+// lithedit: use the bundled QzCComPtr without ATL.
 #include <strsafe.h>
 
 #ifndef NUMELMS

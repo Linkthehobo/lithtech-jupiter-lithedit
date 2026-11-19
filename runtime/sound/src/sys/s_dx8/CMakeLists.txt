@@ -24,7 +24,8 @@ target_link_libraries(DLL_dx8
 	msacm32
 	ltmem)
 	
-if(NOT CMAKE_CL_64)
+# lithedit: the Lithedit build instantiates EAX GUIDs in s_dx8.cpp.
+if(NOT CMAKE_CL_64 AND NOT BUILD_LITHEDIT)
 	target_link_libraries(DLL_dx8 eaxguid)
-endif(NOT CMAKE_CL_64)
+endif()
 	

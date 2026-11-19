@@ -54,7 +54,12 @@ extern ILTSoundSys* SoundSys( bool bTerminate = false );
 #include "soundbuffer.h"
 #endif
 
-#ifndef __DMUSICI_H__
+// lithedit: DirectSound remains available without the legacy DirectMusic header.
+#if defined(LITHEDIT_NO_DMUSIC)
+#include <dsound.h>
+struct IDirectMusicPerformance8;
+struct IDirectMusic;
+#elif !defined(__DMUSICI_H__)
 #include <dmusici.h>
 #define __DMUSICI_H__
 #endif

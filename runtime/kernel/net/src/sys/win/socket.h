@@ -5,8 +5,7 @@
 #include <winsock.h>
 #endif //_WINSOCKAPI_
 
-const int EWOULDBLOCK = WSAEWOULDBLOCK;
-const int ECONNRESET = WSAECONNRESET;
+// lithedit: Winsock and the UCRT both define the POSIX error names.
 
 typedef int socklen_t;
 

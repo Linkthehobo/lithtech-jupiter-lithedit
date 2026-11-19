@@ -30,6 +30,46 @@
 //	THIS CODE SHOULD BE COMMENTED OUT IF THIS FILE IS IN LTDMTEST
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 #include "bdefs.h"
+
+// lithedit: keep the SDK interface available without the legacy DirectMusic headers.
+#ifdef LITHEDIT_NO_DMUSIC
+#include "console.h"
+#include "iltdirectmusic.h"
+
+class CLTDirectMusicStub : public ILTDirectMusicMgr
+{
+public:
+    declare_interface(CLTDirectMusicStub);
+
+    LTRESULT Init() override
+    {
+        con_WhitePrintf("DirectMusic unavailable");
+        return LT_UNSUPPORTED;
+    }
+    LTRESULT Term() override { return LT_OK; }
+    LTRESULT InitLevel(const char*, const char*, const char*, const char*, const char*) override { return LT_UNSUPPORTED; }
+    LTRESULT TermLevel() override { return LT_OK; }
+    LTRESULT Play() override { return LT_UNSUPPORTED; }
+    LTRESULT Stop(LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT Pause(LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT UnPause() override { return LT_UNSUPPORTED; }
+    LTRESULT SetVolume(long) override { return LT_UNSUPPORTED; }
+    LTRESULT ChangeIntensity(int, LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT PlaySecondary(const char*, LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT StopSecondary(const char*, LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT PlayMotif(const char*, const char*, LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    LTRESULT StopMotif(const char*, const char*, LTDMEnactTypes) override { return LT_UNSUPPORTED; }
+    int GetCurIntensity() override { return 0; }
+    LTDMEnactTypes StringToEnactType(const char*) override { return LTDMEnactInvalid; }
+    void EnactTypeToString(LTDMEnactTypes, char* name) override { if (name) name[0] = '\0'; }
+    int GetNumIntensities() override { return 0; }
+    int GetInitialIntensity() override { return 0; }
+    int GetInitialVolume() override { return 0; }
+    int GetVolumeOffset() override { return 0; }
+};
+
+define_interface(CLTDirectMusicStub, ILTDirectMusicMgr);
+#else
 #include <process.h>
 #include "dmksctrl.h"
 #include "console.h"
@@ -3664,3 +3704,5 @@ int CLTDirectMusicMgr::GetVolumeOffset()
 { 
 	return m_nVolumeOffset; 
 };
+
+#endif // LITHEDIT_NO_DMUSIC

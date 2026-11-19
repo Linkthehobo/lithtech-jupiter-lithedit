@@ -9,7 +9,12 @@
 #endif
 
 #ifndef _DXERR9_H_
+// lithedit: the legacy DXErr library is absent from the modern SDK.
+#ifdef LITHEDIT_NO_DMUSIC
+#include "dxerr_compat.h"
+#else
 #include <dxerr9.h>
+#endif
 #endif
 
 #ifndef __COMMON_STUFF_H__
