@@ -15,6 +15,7 @@
 #define __LTACONVERTER_H__
 
 #include "ltbasedefs.h"
+#include <stdarg.h>
 
 class CLTAConverter
 {
@@ -24,6 +25,7 @@ public:
 	static int32	ParseInt(const char* pszStr);
 	static double	StrToReal(const char* pszStr);
 	static bool		StrToBool(const char* pszStr);
+	static int VFormat(char* buffer, size_t size, const char* format, va_list args);
 
 	//functions for converting from a type to a string. Each returns the length
 	//of the string copied into the buffer

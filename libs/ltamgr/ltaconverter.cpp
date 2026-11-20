@@ -8,6 +8,8 @@
 #include <math.h>
 #include <time.h>
 #include <stdlib.h>
+#include <locale.h>
+#include <cmath>
 
 //used for character type identification
 #define CHAR_TYPE_TABLE_SIZE		128
@@ -82,16 +84,74 @@ static inline ECharType LTACharType(char ch)
 }
 
 
-// Accept decimal exponents and preserve signed zero when reading LTA floats.
+namespace
+{
+struct LTANumericLocale
+{
+#ifdef _WIN32
+	_locale_t value = _create_locale(LC_NUMERIC, "C");
+	~LTANumericLocale() { if (value) _free_locale(value); }
+#else
+	locale_t value = newlocale(LC_NUMERIC_MASK, "C", nullptr);
+	~LTANumericLocale() { if (value) freelocale(value); }
+#endif
+};
+
+const LTANumericLocale& NumericLocale()
+{
+	static const LTANumericLocale locale;
+	return locale;
+}
+
+int FormatNumber(char* buffer, size_t size, const char* format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	const int length = CLTAConverter::VFormat(buffer, size, format, args);
+	va_end(args);
+	return length;
+}
+}
+
+// Accept decimal exponents and signed zero. Invalid tokens retain the zero default.
 double CLTAConverter::StrToReal(const char* pszBuffer)
 {
-	char* end;
-	const double value = strtod(pszBuffer, &end);
-	if (end == pszBuffer)
+	constexpr char whitespace[] = " \t\n\r\v\f";
+	const char* number = pszBuffer + strspn(pszBuffer, whitespace);
+	const char* digits = number + (*number == '+' || *number == '-');
+	if (digits[0] == '0' && (digits[1] == 'x' || digits[1] == 'X'))
 		return 0.0;
-	while (isspace(static_cast<unsigned char>(*end)))
-		++end;
-	return *end == '\0' ? value : 0.0;
+
+	const auto locale = NumericLocale().value;
+	if (!locale)
+		return 0.0;
+
+	char* end;
+#ifdef _WIN32
+	const double value = _strtod_l(number, &end, locale);
+#else
+	const double value = strtod_l(number, &end, locale);
+#endif
+	if (end == number || !std::isfinite(value))
+		return 0.0;
+	return end[strspn(end, whitespace)] == '\0' ? value : 0.0;
+}
+
+int CLTAConverter::VFormat(char* buffer, size_t size, const char* format, va_list args)
+{
+	const auto locale = NumericLocale().value;
+	if (!locale)
+		return -1;
+#ifdef _WIN32
+	return _vsnprintf_l(buffer, size, format, locale, args);
+#else
+	const locale_t previous = uselocale(locale);
+	if (!previous)
+		return -1;
+	const int length = vsnprintf(buffer, size, format, args);
+	uselocale(previous);
+	return length;
+#endif
 }
 
 // Takes a string buffer and converts it into an integer number.
@@ -238,7 +298,12 @@ uint32 CLTAConverter::IntToStr(int32 nVal, char* pszBuffer, uint32 nBufferLen)
 
 uint32 CLTAConverter::RealToStr(double fVal, char* pszBuffer, uint32 nBufferLen)
 {
-	return sprintf(pszBuffer, "%.*f", LTA_DECIMAL_ACCURACY, fVal);
+	const int length = FormatNumber(pszBuffer, nBufferLen, "%.*f", LTA_DECIMAL_ACCURACY, fVal);
+	if (length >= 0 && static_cast<uint32>(length) < nBufferLen)
+		return length;
+	if (nBufferLen)
+		pszBuffer[0] = '\0';
+	return 0;
 }
 
 uint32 CLTAConverter::BoolToStr(bool bVal, char* pszBuffer, uint32 nBufferLen)

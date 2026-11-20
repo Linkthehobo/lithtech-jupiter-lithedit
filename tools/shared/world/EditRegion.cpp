@@ -2560,7 +2560,7 @@ void CEditRegion::ClearSelections()
 	m_Selections.SetSize(0);
 
 #ifdef DIRECTEDITOR_BUILD
-	if( this == GetNodeView( )->GetDoc( )->GetRegion( ))
+	if( GetMainFrame() && this == GetNodeView( )->GetDoc( )->GetRegion( ))
 		GetNodeView( )->UpdateNodeImage( GetRootNode( ));
 #endif
 }
@@ -2573,7 +2573,7 @@ void CEditRegion::ClearPathNodes()
 	m_PathNodes.SetSize(0);
 
 #ifdef DIRECTEDITOR_BUILD
-	if( this == GetNodeView( )->GetDoc( )->GetRegion( ))
+	if( GetMainFrame() && this == GetNodeView( )->GetDoc( )->GetRegion( ))
 		GetNodeView( )->UpdateNodeImage( GetRootNode( ));
 #endif
 }

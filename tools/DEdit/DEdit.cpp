@@ -43,6 +43,7 @@
 #include "eventnames.h"
 #include "optionsmisc.h"
 #include "ltamgr.h"
+#include <locale.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -177,6 +178,25 @@ BOOL CDEditApp::InitInstance()
 		if (__argc != 4)
 			ExitProcess(2);
 		ExitProcess(CFileUtils::CanWrite(__argv[2], false, __argv[3]) ? 0 : 1);
+	}
+
+	// Round-trip a world without opening an editor window.
+	if (__argc > 1 && strcmp(__argv[1], "--roundtrip-lta-de-DE") == 0)
+	{
+		if (__argc != 4 || !setlocale(LC_NUMERIC, "de-DE") ||
+			strcmp(localeconv()->decimal_point, ",") != 0 ||
+			!CFileUtils::CanWrite(__argv[3], false))
+			ExitProcess(2);
+
+		CEditRegion region;
+		uint32 version;
+		if (region.LoadLTA(__argv[2], nullptr, version) != REGIONLOAD_OK)
+			ExitProcess(3);
+		CLTAFile output(__argv[3], false, false);
+		if (!output.IsValid())
+			ExitProcess(4);
+		region.SaveLTA(&output);
+		ExitProcess(output.Close() ? 0 : 4);
 	}
 
 	if (!TdGuard::Aegis::GetSingleton().Init() ||

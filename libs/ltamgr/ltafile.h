@@ -87,6 +87,7 @@ private:
 //--------------------------------------
 #include <stdio.h>
 #include <stdarg.h>
+#include "ltaconverter.h"
 
 //read in a block of data of the specified number of bytes
 bool CLTAFile::Read(uint8* pBuffer, uint32 nBufferLen)
@@ -165,13 +166,10 @@ bool CLTAFile::WriteStrF(const char* pszString, ...)
 bool CLTAFile::WriteStrFA(const char* pszString, va_list args)
 {
 	//a buffer to hold the formatted data in
-	static char pszBuffer[2048];
-
-	//start the list
-	uint32 nStrLen = vsprintf(pszBuffer, pszString, args);
-
-	//now we write out the buffer
-	return Write((uint8*)pszBuffer, nStrLen);
+	char pszBuffer[2048];
+	const int length = CLTAConverter::VFormat(pszBuffer, sizeof(pszBuffer), pszString, args);
+	return length >= 0 && static_cast<size_t>(length) < sizeof(pszBuffer)
+		&& Write(reinterpret_cast<uint8*>(pszBuffer), length);
 }
 
 #endif
