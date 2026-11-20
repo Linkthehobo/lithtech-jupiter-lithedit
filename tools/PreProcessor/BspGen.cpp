@@ -423,6 +423,11 @@ static void MinimizeNodePolySize(CPreWorld *pWorld, PolyNodes &nodes, CNode *pNo
 	}
 	
 
+	const auto entry = nodes.find(pPoly);
+	ASSERT(entry != nodes.end());
+	if (entry == nodes.end())
+		return;
+
 	side = GetPolySide(&splitPlane, pPoly, &splitStruct);
 
 	// It REALLY should be intersect, but if it's not checked in release versions, it'll
@@ -445,7 +450,6 @@ static void MinimizeNodePolySize(CPreWorld *pWorld, PolyNodes &nodes, CNode *pNo
 
 
 	// Update all the nodes with this poly.
-	auto entry = nodes.find(pPoly);
 	auto nodeList = std::move(entry->second);
 	nodes.erase(entry);
 	for (CNode *pNode : nodeList)
