@@ -362,6 +362,10 @@ LTRESULT CClientMgr::Init(const char *resTrees[MAX_RESTREES], uint32 nResTrees, 
 // 	Also requires bink32.dll in your path when running 
 //
 
+#ifdef LITHEDIT
+    if (!g_bNullRender)
+#endif
+    {
 #if defined( IHAVEPURCHASEDBINK )
 
     m_pVideoMgr = CreateVideoMgr("BINK");
@@ -381,6 +385,7 @@ LTRESULT CClientMgr::Init(const char *resTrees[MAX_RESTREES], uint32 nResTrees, 
 	 {
         m_pVideoMgr->OnRenderInit(); 
 	 }
+    }
 
     // Initialize the debug graph manager
     rGraphMgr.left	 = 0;

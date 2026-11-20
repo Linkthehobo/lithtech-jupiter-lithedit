@@ -492,6 +492,12 @@ bool CWorldClientBSP::SetupStaticLightGroups()
 
 ELoadWorldStatus CWorldClientBSP::LoadClientData(ILTStream *pStream)
 {
+#ifdef LITHEDIT
+	// The shared BSP and collision data have already been loaded.
+	extern LTBOOL g_bNullRender;
+	if (g_bNullRender)
+		return LoadWorld_Ok;
+#endif
 	pStream->SeekTo(0);
 
     //read the world file version, and the object and lightmap data positions.
