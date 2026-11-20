@@ -879,6 +879,8 @@ void CBaseEditObj::UpdateObjectClassImage()
 {
 	//clear out the old object class image
 	m_pClassImageFile = NULL;
+	if(!GetMainFrame())
+		return;
 
 	//we need to build up a texture name for this object of the form
 	// directory\classname.dtx
@@ -1003,7 +1005,7 @@ void CBaseEditObj::ReleaseModelHandle()
 void CBaseEditObj::OnPropertyChanged(CBaseProp* pProperty, bool bNotifyGame, const char *pModifiers)
 {
 	//see if this property had a model associated with it
-	if((pProperty->m_PropFlags & PF_MODEL) && (pProperty->m_Type == LT_PT_STRING))
+	if(GetMainFrame() && (pProperty->m_PropFlags & PF_MODEL) && (pProperty->m_Type == LT_PT_STRING))
 	{
 		//the model name was changed we should update the handle
 		UpdateModelHandle(((CStringProp*)pProperty)->GetString(), GetApp()->GetModelMgr());
