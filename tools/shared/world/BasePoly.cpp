@@ -169,9 +169,9 @@ void CBasePoly::SaveBasePolyLTA( CLTAFile* pFile, uint32 level )
 	
 	//write out the surface normal
 	PrependTabs(pFile, level);
-	pFile->WriteStrF("( n %f %f %f )", Normal().x, Normal().y, Normal().z );
+	pFile->WriteStrF("( n %.9g %.9g %.9g )", Normal().x, Normal().y, Normal().z );
 	PrependTabs(pFile, level);
-	pFile->WriteStrF("( dist %f )", Dist() );
+	pFile->WriteStrF("( dist %.9g )", Dist() );
 }
 
 bool CBasePoly::IsValid()

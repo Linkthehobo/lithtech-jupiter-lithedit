@@ -131,11 +131,11 @@ void CTexturedPlane::SaveTextureInfoLTA( CLTAFile* pFile, uint32 level )
 	PrependTabs(pFile, level);
 	pFile->WriteStr("( textureinfo ");
 		PrependTabs(pFile, level+1);
-		pFile->WriteStrF("( %f %f %f )", O.x, O.y, O.z );
+		pFile->WriteStrF("( %.9g %.9g %.9g )", O.x, O.y, O.z );
 		PrependTabs(pFile, level+1);
-		pFile->WriteStrF("( %f %f %f )", P.x, P.y, P.z );
+		pFile->WriteStrF("( %.9g %.9g %.9g )", P.x, P.y, P.z );
 		PrependTabs(pFile, level+1);
-		pFile->WriteStrF("( %f %f %f )", Q.x, Q.y, Q.z );
+		pFile->WriteStrF("( %.9g %.9g %.9g )", Q.x, Q.y, Q.z );
 		PrependTabs(pFile, level+1);
 		pFile->WriteStrF("( sticktopoly %d )", 1 );
 		PrependTabs(pFile, level+1);
