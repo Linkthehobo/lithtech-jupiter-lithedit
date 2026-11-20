@@ -82,6 +82,7 @@
 
 		//number of threads to use
 		uint32	m_nThreads;
+		uint32	m_nLightGridThreads;
 
 		//see if we want to skip the starting dialog
 		bool	m_bSkipDialog;

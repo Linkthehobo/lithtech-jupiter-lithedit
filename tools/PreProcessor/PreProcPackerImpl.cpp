@@ -103,6 +103,7 @@ bool CPreProcPackerImpl::RequestUserOptions(IPackerUI* pUI)
 
 	//number of threads that we can use
 	pUI->CreateProperty(CPackerRealProperty("NumThreads", 0, true, 0, 40, "Specifies how many threads that processor can utilize"), PROPTAB_ADVANCED);
+	pUI->CreateProperty(CPackerRealProperty("LightGridThreads", 0, true, 0, 256, "Light grid workers (0 uses logical cores)"), PROPTAB_ADVANCED);
 
 	//the BSP weight used
 	pUI->CreateProperty(CPackerRealProperty("BalanceWeight", 0.9f, false, "Specifies the emphasis to place on balancing the tree, with 0 being none, and 1 being all."), PROPTAB_ADVANCED);
@@ -247,6 +248,8 @@ bool CPreProcPackerImpl::Process(const char* pszFilename, CPackerPropList* pProp
 
 	//number of threads to use
 	Globs.m_nThreads = (uint32)pPropList->GetReal("NumThreads");
+	const float fLightGridThreads = pPropList->GetReal("LightGridThreads");
+	Globs.m_nLightGridThreads = fLightGridThreads >= 1.0f ? (uint32)fLightGridThreads : 0;
 
 	//make sure to save the back end for the rest of the packer to access
 	Globs.m_pIOutput = pOutput;

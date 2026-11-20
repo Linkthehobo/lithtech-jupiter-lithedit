@@ -33,6 +33,11 @@
 #include "lightmapdefs.h"
 #include "prelightmap.h"
 #include "noise.h"
+#include <atomic>
+#include <future>
+#include <memory>
+#include <thread>
+#include <vector>
 
 //the name to use for the main base lightmap animation (every world has this one)
 // This isn't used by the engine anymore, so it doesn't have much meaning anymore
@@ -646,50 +651,71 @@ bool CLightMapMaker::CreateLightGrid(const LightTable &Dims, PVector** pTable, b
 		return false;
 	}
 
-	//create the stack for the ray casts
-	CLightBSPStack *pStack = m_LightingBSP.CreateStack();
+	const uint32 nWidth = Dims.m_LookupSize[0];
+	const uint32 nHeight = Dims.m_LookupSize[1];
+	const uint32 nDepth = Dims.m_LookupSize[2];
+	if (!nWidth || !nHeight || !nDepth)
+		return true;
 
-	if(!pStack)
+	const PReal fXSize = (PReal)Dims.m_BlockSize.x;
+	const PReal fYSize = (PReal)Dims.m_BlockSize.y;
+	const PReal fZSize = (PReal)Dims.m_BlockSize.z;
+	const uint32 nRequested = g_pGlobs->m_nLightGridThreads
+		? g_pGlobs->m_nLightGridThreads : std::thread::hardware_concurrency();
+	const uint32 nWorkers = LTMIN(nDepth, LTMAX(1u, nRequested));
+
+	// Each slice owns a disjoint span. Keep the original accumulation order
+	// inside LightGridPoint and give each worker its own traversal stack.
+	std::atomic<uint32> nNextSlice(0);
+	std::atomic<uint32> nCompleted(0);
+	const auto freeStack = [this](CLightBSPStack* pStack) { m_LightingBSP.FreeStack(pStack); };
+	using StackPtr = std::unique_ptr<CLightBSPStack, decltype(freeStack)>;
+	try
 	{
-		//failure
-		DrawStatusText(eST_Error, "Unable to allocate memory for the BSP stack");
+		std::vector<StackPtr> stacks;
+		for (uint32 i = 0; i < nWorkers; ++i)
+		{
+			StackPtr stack(m_LightingBSP.CreateStack(), freeStack);
+			if (!stack)
+				throw std::bad_alloc();
+			stacks.push_back(std::move(stack));
+		}
+		const auto lightSlices = [&](CLightBSPStack* pStack, bool bReportProgress)
+		{
+			for (uint32 nZ = nNextSlice++; nZ < nDepth; nZ = nNextSlice++)
+			{
+				uint32 nIndex = nZ * nHeight * nWidth;
+				for (uint32 nY = 0; nY < nHeight; ++nY)
+				{
+					for (uint32 nX = 0; nX < nWidth; ++nX, ++nIndex)
+					{
+						(*pTable)[nIndex] = LightGridPoint(
+							PVector(nX * fXSize, nY * fYSize, nZ * fZSize) +
+							Dims.m_LookupStart, m_bClipLight, bAmbient, pStack);
+					}
+				}
+				const uint32 nDone = ++nCompleted;
+				if (bReportProgress)
+					SetProgressBar((float)nDone / (float)nDepth);
+			}
+		};
+		std::vector<std::future<void>> workers;
+		for (uint32 i = 1; i < nWorkers; ++i)
+			workers.push_back(std::async(std::launch::async, lightSlices, stacks[i].get(), false));
+		lightSlices(stacks[0].get(), true);
+		for (auto& worker : workers)
+			worker.get();
+	}
+	catch (const std::exception& error)
+	{
+		DrawStatusText(eST_Error, "Unable to compute light grid: %s", error.what());
+		delete [] *pTable;
+		*pTable = NULL;
 		Term();
 		return false;
 	}
 
-	//calculate light values for all the points
-	
-	//current index into the array
-	uint32 nIndex = 0;
-
-	PReal fXSize = (PReal)Dims.m_BlockSize.x;
-	PReal fYSize = (PReal)Dims.m_BlockSize.y;
-	PReal fZSize = (PReal)Dims.m_BlockSize.z;
-
-	uint32 nTotalPoints = Dims.m_LookupSize[0] * Dims.m_LookupSize[1] * Dims.m_LookupSize[2];
-
-	for(uint32 nZ = 0; nZ < Dims.m_LookupSize[2]; nZ++)
-	{
-		for(uint32 nY = 0; nY < Dims.m_LookupSize[1]; nY++)
-		{
-			for(uint32 nX = 0; nX < Dims.m_LookupSize[0]; nX++, nIndex++)
-			{
-				(*pTable)[nIndex] = LightGridPoint(	PVector(nX * fXSize, nY * fYSize, nZ * fZSize) + 
-													Dims.m_LookupStart, m_bClipLight, bAmbient, pStack);
-			}
-
-			// Tell the user about our status
-			SetProgressBar((float)(nIndex + 1) / (float)nTotalPoints);
-		}
-	}
-
-	//clear out our callback now
 	SetProgressBar(0.0f);
-
-	//free our stack
-	m_LightingBSP.FreeStack(pStack);
-
-	//success
 	return true;
 }
 
