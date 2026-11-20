@@ -163,6 +163,7 @@ void CWorldNode::DoCopy(CWorldNode *pOther)
 
 #ifdef DIRECTEDITOR_BUILD
 	SetNodeLabel(pOther->GetNodeLabel());
+	m_LithEditOrder = pOther->m_LithEditOrder;
 #endif // DIRECTEDITOR_BUILD
 }
 

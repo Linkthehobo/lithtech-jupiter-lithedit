@@ -1,6 +1,7 @@
 
 
 #include "bdefs.h"
+#include <algorithm>
 #include "editpoly.h"
 #include "editregion.h"
 #include "findworldmodel.h"
@@ -8,6 +9,14 @@
 #include "editobjects.h"
 #include "processing.h"
 #include "preworld.h"
+
+template <typename T>
+static void RestoreLithEditOrder(CMoArray<T*>& items, uint32 first = 0)
+{
+	if (items.GetSize() > first + 1)
+		std::stable_sort(items.GetArray() + first, items.GetArray() + items.GetSize(),
+			[](const T* a, const T* b) { return a->m_LithEditOrder < b->m_LithEditOrder; });
+}
 
 static bool IsWorldModel(HCLASSMODULE hModule, CWorldNode *pNode)
 {
@@ -105,7 +114,9 @@ static void RecurseAndAddWorldModels(
 				
 				// Default WorldModel properties.
 				pDef->m_WorldInfoFlags = WIF_MOVEABLE;
+				pDef->m_LithEditOrder = pNode->m_LithEditOrder;
 				
+				RestoreLithEditOrder(brushes);
 				pDef->m_Brushes.CopyArray(brushes);
 
 				CStringProp *pNameProp = (CStringProp*)pEditObj->m_PropList.GetProp(g_NameName);
@@ -183,6 +194,7 @@ void FindWorldModels(CEditRegion *pRegion, CMoArray<CWorldModelDef*> &worldModel
 	// Recurse and add brushes.. stop when you hit a worldmodel
 	CMoArray<CEditBrush*> mainBrushes;
 	RecurseAndAddMainBrushes(hClassModule, &pRegion->m_RootNode, mainBrushes);
+	RestoreLithEditOrder(mainBrushes);
 	if(mainBrushes.GetSize() > 0)
 	{
 		CWorldModelDef *pDef = new CWorldModelDef;
@@ -195,6 +207,7 @@ void FindWorldModels(CEditRegion *pRegion, CMoArray<CWorldModelDef*> &worldModel
 
 	// Fill in the worldmodels
 	RecurseAndAddWorldModels(hClassModule, pRegion, &pRegion->m_RootNode, worldModels);
+	RestoreLithEditOrder(worldModels, mainBrushes.GetSize() > 0 ? 1 : 0);
 
 	// Unload the class module
 	if(hClassModule)

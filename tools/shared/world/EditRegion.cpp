@@ -994,6 +994,9 @@ BOOL CEditRegion::RecurseAndLoadNodeLTA( CLTANode* pParseNode, CWorldNode *pNode
 		AddObject(pNode->AsObject());
 	}
 	
+	if (auto* pOrder = PairCdrNode(CLTAUtil::ShallowFindList(pParseNode, "litheditorder")))
+		pNode->m_LithEditOrder = GetUint32(pOrder);
+
 	CLTANode* pFlagNode = PairCdrNode(CLTAUtil::ShallowFindList(pParseNode, "flags"));
 	if( pFlagNode )
 	{
@@ -1088,6 +1091,8 @@ void CEditRegion::RecurseAndSaveNodeLTA( CLTAFile* pFile, CWorldNode *pNode, uin
 
 		PrependTabs(pFile, level + 1);
 		pFile->WriteStrF("( nodeid %d ) ", pNode->GetUniqueID() );
+		if (pNode->m_LithEditOrder != 0xFFFFFFFFu)
+			pFile->WriteStrF("( litheditorder %u ) ", pNode->m_LithEditOrder);
 		PrependTabs(pFile, level + 1);
 		pFile->WriteStr("( flags ( " );
 		if( pNode->IsFlagSet(NODEFLAG_SELECTED) )

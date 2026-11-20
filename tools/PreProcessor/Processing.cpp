@@ -5,6 +5,7 @@
 
 #include "bdefs.h"
 #include <stdarg.h>
+#include <algorithm>
 
 #include "bspgen.h"
 
@@ -537,6 +538,12 @@ static bool LoadInputRegionLTA(LTVector& vWorldOffset)
 	//disconnect all prefabs
 	DrawStatusText(eST_Normal, "Instantiating prefabs");
 	RecurseAndDisconnectPrefabs(g_InputRegion, g_InputRegion->GetRootNode());
+
+	// Imported object section order must survive presentation-only node grouping.
+	auto& objects = g_InputRegion->m_Objects;
+	if (objects.GetSize() > 1)
+		std::stable_sort(objects.GetArray(), objects.GetArray() + objects.GetSize(),
+			[](const CBaseEditObj* a, const CBaseEditObj* b) { return a->m_LithEditOrder < b->m_LithEditOrder; });
 
 	//move the entire world so that it is centered around the origin, this greatly
 	//helps our accuracy on most levels

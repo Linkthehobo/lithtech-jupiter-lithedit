@@ -206,6 +206,9 @@ class CWorldNode : public CGLLNode
 		// Flags on this node.
 		uint32					m_Flags;
 
+		// Optional converter order, independent of editor tree order and IDs.
+		uint32					m_LithEditOrder = 0xFFFFFFFFu;
+
 #ifdef DIRECTEDITOR_BUILD
 		HTREEITEM				m_hItem;
 #endif // DIRECTEDITOR_BUILD

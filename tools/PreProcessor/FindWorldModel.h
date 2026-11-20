@@ -19,6 +19,7 @@
 
 		// Info flags..
 		uint32					m_WorldInfoFlags; // WIF_ flags in de_world.h
+		uint32					m_LithEditOrder = 0xFFFFFFFFu;
 		CMoArray<CEditBrush*>	m_Brushes;
 
 		char					m_WorldName[MAX_WORLD_NAME_LEN];
