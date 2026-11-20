@@ -438,7 +438,7 @@ static void MinimizeNodePolySize(CPreWorld *pWorld, PolyNodes &nodes, CNode *pNo
 		return;
 	}		
 
-	if(!::SplitPoly(&splitPlane, pPoly, sides, &splitStruct))
+	if(!::SplitPoly<true>(&splitPlane, pPoly, sides, &splitStruct))
 	{
 		DeletePoly(sides[0]);
 		DeletePoly(sides[1]);

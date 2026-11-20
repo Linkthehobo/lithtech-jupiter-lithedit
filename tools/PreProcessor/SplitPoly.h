@@ -150,7 +150,7 @@
 	// to pass in pointDots and pointSides.)  The output
 	// polygons are allocated for you in sides[].
 	// ----------------------------------------------------------------------- //
-	template<class T, class P>
+	template<bool RequireAxialNormal = false, class T, class P>
 	bool SplitPoly(P *pPlane, T *pToSplit, T *sides[2], SplitStruct *pStruct)
 	{
 		uint32		k, iCur, iNext, nFront, nBack, nEdgeSplits;
@@ -200,13 +200,15 @@
 				break;
 			}
 
-			//newPt = A + ( (B - A) * t );
+			// A nearly axial lightmap normal can round to +/-1 in one component.
+			// Snapping that coordinate would move the intersection off the split plane.
 			for( k=0; k < 3; k++ )
 			{
-				if(pPlane->m_Normal[k] == (PReal)1)
-					newPt[k] = pPlane->m_Dist;
-				else if(pPlane->m_Normal[k] == (PReal)-1)
-					newPt[k] = -pPlane->m_Dist;
+				const PReal normal = pPlane->m_Normal[k];
+				const bool canSnap = !RequireAxialNormal ||
+					(pPlane->m_Normal[(k + 1) % 3] == 0 && pPlane->m_Normal[(k + 2) % 3] == 0);
+				if (canSnap && (normal == 1 || normal == -1))
+					newPt[k] = normal == 1 ? pPlane->m_Dist : -pPlane->m_Dist;
 				else
 					newPt[k] = A[k] + ((B[k] - A[k]) * t);
 			}

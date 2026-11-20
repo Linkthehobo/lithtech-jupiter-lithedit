@@ -52,7 +52,17 @@ private:
 		TIndexList m_aPolyTris;
 	};
 
-	typedef std::map<const CPrePoly *, CPolyTrack> TPolyTrackMap;
+	// Atlas packing and triangle emission both iterate this map.
+	struct ComparePolyIndex
+	{
+		bool operator()(const CPrePoly *left, const CPrePoly *right) const
+		{
+			if (left->m_WorldIndex != right->m_WorldIndex)
+				return left->m_WorldIndex < right->m_WorldIndex;
+			return left->m_Index < right->m_Index;
+		}
+	};
+	typedef std::map<const CPrePoly *, CPolyTrack, ComparePolyIndex> TPolyTrackMap;
 
 	struct CPolyTrack_SortLargest
 	{
