@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 // RegionView.cpp : implementation file
 //
 
@@ -1515,7 +1516,9 @@ BOOL CRegionView::ImportOBJFile(CString sFilename, BOOL bPositionAtCrosshair)
 			if (CreateBrushesFromScene(&region, &objInterface ))
 			{
 				CString ltaFilename = sFilename+".lta";
-				CLTAFile OutFile(ltaFilename, false, CLTAUtil::IsFileCompressed(ltaFilename));
+				CLTAFile OutFile;
+				if (CFileUtils::CanWrite(ltaFilename))
+					OutFile.Open(ltaFilename, false, CLTAUtil::IsFileCompressed(ltaFilename));
 
 				if(OutFile.IsValid())
 				{
@@ -1525,7 +1528,8 @@ BOOL CRegionView::ImportOBJFile(CString sFilename, BOOL bPositionAtCrosshair)
 					OutFile.Close();
 					OutputDebugString("\ncalling ImportWorldFile");
 					ImportLTAFile(ltaFilename, bPositionAtCrosshair);
-					unlink(LPCTSTR(ltaFilename));
+					if (CFileUtils::CanWrite(ltaFilename, false))
+						unlink(LPCTSTR(ltaFilename));
 					retVal = TRUE;
 				}
 			}
@@ -4906,10 +4910,10 @@ void CRegionView::OnSelectionSavePrefab()
 	CString sFileName;
 	sFileName = GetProject()->m_BaseProjectDir + "\\Prefab\\*.lta;*.ltc;*.tbw";
 	// Let the user choose the file to save to
-	CFileDialog fileDlg(FALSE, "lta", (LPCTSTR)sFileName, OFN_OVERWRITEPROMPT, "DEdit World (*.lta;*.ltc;*.tbw)|*.lta;*.ltc;*.tbw|All Files (*.*)|*.*||");
+	CFileDialog fileDlg(FALSE, "lta", (LPCTSTR)sFileName, OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, "DEdit World (*.lta;*.ltc;*.tbw)|*.lta;*.ltc;*.tbw|All Files (*.*)|*.*||");
 
 	// Display the dialog
-	if (fileDlg.DoModal() != IDOK)
+	if (fileDlg.DoModal() != IDOK || !CFileUtils::CanWrite(fileDlg.GetPathName()))
 	{
 		return;
 	}

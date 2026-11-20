@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -170,6 +171,13 @@ CDEditApp theApp;
 
 BOOL CDEditApp::InitInstance()
 {
+	// A headless policy probe for the junction regression test.
+	if (__argc > 1 && strcmp(__argv[1], "--check-write-path") == 0)
+	{
+		if (__argc != 4)
+			ExitProcess(2);
+		ExitProcess(CFileUtils::CanWrite(__argv[2], false, __argv[3]) ? 0 : 1);
+	}
 
 	if (!TdGuard::Aegis::GetSingleton().Init() ||
 		!TdGuard::Aegis::GetSingleton().DoWork())
@@ -441,7 +449,7 @@ void CDEditApp::OnFileNewProject()
 			GetProjectBar( )->Save( );
 
 		// Create project directory...
-		if( !CreateDirectory(dlg.m_ProjectDir, NULL) )
+		if( !CFileUtils::CanWrite(dlg.m_ProjectDir) || !CreateDirectory(dlg.m_ProjectDir, NULL) )
 		{
 			if (GetLastError() != ERROR_ALREADY_EXISTS)
 			{
@@ -456,7 +464,7 @@ void CDEditApp::OnFileNewProject()
 		projFilename = dfm_BuildName(dlg.m_ProjectDir, title + fileExtension);
 
 		// Create project file...
-		fp = fopen(projFilename, "wb");
+		fp = CFileUtils::CanWrite(projFilename) ? fopen(projFilename, "wb") : NULL;
 		if(fp)
 		{
 			fclose(fp);
@@ -533,7 +541,7 @@ void CDEditApp::OnFileNewProject()
 
 			if( bCreate )
 			{
-				fp = fopen( fullName, "wb" );
+				fp = CFileUtils::CanWrite(fullName) ? fopen(fullName, "wb") : NULL;
 				if( !fp )
 				{
 					str.FormatMessage( IDS_ERRORCREATING_WORLD, dlg.m_EnteredText );
@@ -1060,7 +1068,7 @@ void CDEditApp::OnFileNewWorld()
 			{
 				CLTAWriter OutFile;
 
-				if( OutFile.Open(fullName, CLTAUtil::IsFileCompressed(fullName)) )
+				if( CFileUtils::CanWrite(fullName) && OutFile.Open(fullName, CLTAUtil::IsFileCompressed(fullName)) )
  				{
  					OutFile.WriteF(false, "\n( world								");
  					OutFile.WriteF(false, "\n		( header						");
@@ -1172,9 +1180,9 @@ void CDEditApp::OnFileSaveWorldAs()
 	filter.LoadString( IDS_FILESAVEAS_FILTER );
 	sFileName = GetProject()->m_BaseProjectDir + "\\Worlds\\*.lta;*.ltc";
 
-	CFileDialog		dlg(FALSE, ext, (LPCTSTR)sFileName, OFN_HIDEREADONLY|OFN_OVERWRITEPROMPT, filter, AfxGetMainWnd( ));
+	CFileDialog		dlg(FALSE, ext, (LPCTSTR)sFileName, OFN_HIDEREADONLY | OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, filter, AfxGetMainWnd( ));
 
-	if( dlg.DoModal() == IDOK )
+	if( dlg.DoModal() == IDOK && CFileUtils::CanWrite(dlg.GetPathName()) )
 	{
 		CMDIFrameWnd *pFrame = (CMDIFrameWnd*)AfxGetApp()->m_pMainWnd;
 		CMDIChildWnd *pChild = (CMDIChildWnd *) pFrame->GetActiveFrame();

@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -407,6 +408,8 @@ void CWorldsDlg::OnWorldCompress()
 		return;
 	}
 
+	if (!CFileUtils::CanWrite(sInFileName) || !CFileUtils::CanWrite(sOutFileName))
+		return;
 	CLTAFile OutFile(sOutFileName, false, true);
 	//make sure the files opened okay
 	if(OutFile.IsValid() == false)
@@ -434,7 +437,7 @@ void CWorldsDlg::OnWorldCompress()
 
 	//now we need to delete the input file
 	// Delete the world
-	if (!DeleteFile(sInFileName))
+	if (!(CFileUtils::CanWrite(sInFileName) && DeleteFile(sInFileName)))
 	{
 		MessageBox("Error deleting world" + sInFileName, "Error", MB_OK | MB_ICONEXCLAMATION);
 		return;
@@ -511,6 +514,8 @@ void CWorldsDlg::OnWorldDecompress()
 		return;
 	}
 
+	if (!CFileUtils::CanWrite(sInFileName) || !CFileUtils::CanWrite(sOutFileName))
+		return;
 	CLTAFile OutFile(sOutFileName, false, false);
 	//make sure the files opened okay
 	if(OutFile.IsValid() == false)
@@ -538,7 +543,7 @@ void CWorldsDlg::OnWorldDecompress()
 
 	//now we need to delete the input file
 	// Delete the world
-	if (!DeleteFile(sInFileName))
+	if (!(CFileUtils::CanWrite(sInFileName) && DeleteFile(sInFileName)))
 	{
 		MessageBox("Error deleting world" + sInFileName, "Error", MB_OK | MB_ICONEXCLAMATION);
 		return;
@@ -585,7 +590,7 @@ void CWorldsDlg::OnWorldDelete()
 	csWorldName = dfm_GetFullFilename(GetFileMgr(), pIdent->m_Filename);
 
 	// Delete the world
-	if (!DeleteFile(csWorldName))
+	if (!(CFileUtils::CanWrite(csWorldName) && DeleteFile(csWorldName)))
 	{
 		MessageBox("Error deleting world", "Error", MB_OK | MB_ICONEXCLAMATION);
 		return;

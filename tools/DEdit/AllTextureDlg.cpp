@@ -426,7 +426,7 @@ void CAllTextureDlg::OnPopupTexturePaletteSave()
 		csFileName = m_cPalette.GetName();
 		csFileName += ".pal";
 	}
-	CHelperFileDlg	dlg(FALSE, "*.pal", csFileName, OFN_OVERWRITEPROMPT, "Palette Files (*.pal)|*.pal||", this );
+	CHelperFileDlg	dlg(FALSE, "*.pal", csFileName, OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, "Palette Files (*.pal)|*.pal||", this );
 	dlg.m_ofn.lpstrInitialDir = GetProject()->m_BaseProjectDir;
 	if( dlg.DoModal() != IDOK )
 		return;

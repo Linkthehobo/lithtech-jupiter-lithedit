@@ -4,6 +4,8 @@
 class CFileUtils
 {
 public:
+	static bool CanWrite(const char* path, bool showMessage = true, const char* extraProtectedRoot = NULL);
+
 
 	//determines if the specified file exists, returns true if it does
 	static bool			DoesFileExist(const char* pszFile);

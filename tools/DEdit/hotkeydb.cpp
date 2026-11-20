@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 #include "hotkeydb.h"
 #include "rvtracker.h"
 #include "globalhotkeydb.h"
@@ -98,6 +99,9 @@ bool CHotKeyDB::RemoveHotKey(const char* pszHotKeyName)
 //saves the database to a specified file
 bool CHotKeyDB::Save(const char* pszFilename) const
 {
+	if (!CFileUtils::CanWrite(pszFilename))
+		return false;
+
 	//open the file
 #if _MSC_VER >= 1300
 	std::ofstream OutFile(pszFilename);

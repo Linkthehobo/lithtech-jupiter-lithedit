@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 
 // FilePalette.cpp - Implementation for the CFilePalette class
 
@@ -89,6 +90,8 @@ BOOL CFilePalette::Save(LPCTSTR pFileName, BOOL bQuiet)
 
 	// Save the palette
 	CStdioFile cOutFile;
+	if (!CFileUtils::CanWrite(pFileName))
+		return FALSE;
 	if (!cOutFile.Open(pFileName, CFile::modeCreate | CFile::modeWrite | CFile::typeText))
 	{
 		if (!bQuiet)

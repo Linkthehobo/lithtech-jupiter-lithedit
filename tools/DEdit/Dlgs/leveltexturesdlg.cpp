@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 #include "bdefs.h"
 #include "leveltexturesdlg.h"
 #include "resource.h"
@@ -238,9 +239,12 @@ void CLevelTexturesDlg::BuildTextureInfoR(const CWorldNode* pNode)
 void CLevelTexturesDlg::OnButtonSave()
 {
 	//alright, first prompt for a filename
-	CFileDialog Dlg(FALSE, ".csv", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, "CSV Files(*.csv)|*.csv|All Files(*.*)|*.*||");
+	CFileDialog Dlg(FALSE, ".csv", NULL, OFN_HIDEREADONLY | OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, "CSV Files(*.csv)|*.csv|All Files(*.*)|*.*||");
 
 	if(Dlg.DoModal() != IDOK)
+		return;
+
+	if (!CFileUtils::CanWrite(Dlg.GetPathName()))
 		return;
 
 #if _MSC_VER >= 1300

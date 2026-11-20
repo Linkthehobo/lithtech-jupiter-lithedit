@@ -1,3 +1,5 @@
+#include "FileUtils.h"
+#include <afxres.h>
 // RegionDoc.cpp : implementation file
 //
 
@@ -66,9 +68,10 @@ CRegionDoc::CRegionDoc()
 CRegionDoc::~CRegionDoc()
 {
 	//see if we need to delete the files on close -JohnO
-	if(GetApp()->GetOptions().DeleteOnClose())
+	if(GetApp()->GetOptions().DeleteOnClose() && !m_BackupName.IsEmpty())
 	{
-		DeleteFile(m_BackupName);
+		if (CFileUtils::CanWrite(m_BackupName))
+			DeleteFile(m_BackupName);
 	}
 
 	//let anything that may hold onto references into this level know about changes
@@ -173,6 +176,10 @@ BOOL CRegionDoc::SaveModified()
 
 bool CRegionDoc::SaveLTA(bool bFullSave)
 {
+	if (!CFileUtils::CanWrite(m_FileName) ||
+		(!m_BackupName.IsEmpty() && !CFileUtils::CanWrite(m_BackupName)))
+		return false;
+
 	BeginWaitCursor();
 
 	// make sure the extension is .lta
@@ -218,7 +225,7 @@ bool CRegionDoc::SaveLTA(bool bFullSave)
 	if(bBinary)
 	{
 		CMoFileIO OutFile;
-		if(OutFile.Open(LPCTSTR(m_BackupName), "wb"))
+		if(CFileUtils::CanWrite(LPCTSTR(m_BackupName)) && OutFile.Open(LPCTSTR(m_BackupName), "wb"))
 		{
 			//able to open up the backup name, so now save it
 			m_Region.SaveTBW( OutFile );
@@ -254,7 +261,7 @@ bool CRegionDoc::SaveLTA(bool bFullSave)
 			if(bBinary)
 			{
 				CMoFileIO OutFile;
-				if(OutFile.Open(LPCTSTR(m_FileName), "wb"))
+				if(CFileUtils::CanWrite(LPCTSTR(m_FileName)) && OutFile.Open(LPCTSTR(m_FileName), "wb"))
 				{
 					//able to open up the backup name, so now save it
 					m_Region.SaveTBW( OutFile );
@@ -299,7 +306,7 @@ bool CRegionDoc::SaveLTA(bool bFullSave)
 		FILE* pFile;
 		BOOL bCopied = FALSE;
 
-		if( pFile = fopen(LPCTSTR(m_FileName), "wt") )
+		if( pFile = (CFileUtils::CanWrite(LPCTSTR(m_FileName)) ? fopen(LPCTSTR(m_FileName), "wt") : NULL) )
 		{
 			fclose(pFile);
 			pFile = NULL;
@@ -455,7 +462,7 @@ bool CRegionDoc::SaveOBJ(bool bFullSave)
 			objFilename = m_FileName + ".obj";
 		}
 
-		FILE* objFile = fopen(LPCTSTR(objFilename), "wb");
+		FILE* objFile = CFileUtils::CanWrite(LPCTSTR(objFilename)) ? fopen(LPCTSTR(objFilename), "wb") : NULL;
 		if(objFile)
 		{
 			objInterface.ExportObj(objFile, exportObjFileDlg.m_reverseNormals);
@@ -934,6 +941,23 @@ BOOL CRegionDoc::OnNewDocument()
 	return TRUE;
 }
 
+
+BOOL CRegionDoc::DoSave(LPCTSTR lpszPathName, BOOL bReplace)
+{
+	CString path(lpszPathName ? lpszPathName : GetPathName());
+	if (!lpszPathName || !*lpszPathName)
+	{
+		if (!AfxGetApp()->DoPromptFileName(path,
+			bReplace ? AFX_IDS_SAVEFILE : AFX_IDS_SAVEFILECOPY,
+			OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_NOTESTFILECREATE,
+			FALSE, GetDocTemplate()))
+			return FALSE;
+	}
+	// Give MFC an explicit path so its failed Save As cleanup cannot delete it.
+	if (!CFileUtils::CanWrite(path))
+		return FALSE;
+	return CDocument::DoSave(path, bReplace);
+}
 
 BOOL CRegionDoc::OnSaveDocument(LPCTSTR lpszPathName) 
 {
@@ -1618,8 +1642,9 @@ void CRegionDoc::UpdateBackupName(const char* pszFilename)
 
 		//create the temporary filename
 		fileName[3] = '\0';
-		GetTempFileName(pathName, fileName,0, backupName);
-		m_BackupName = backupName;
+		m_BackupName.Empty();
+		if (CFileUtils::CanWrite(pathName) && GetTempFileName(pathName, fileName, 0, backupName))
+			m_BackupName = backupName;
 	}
 	else
 	{

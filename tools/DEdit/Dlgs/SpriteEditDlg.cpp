@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -125,7 +126,7 @@ void CSpriteEditDlg::SaveSpriteFile()
 	UpdateData();
 
 	fullName = dfm_GetFullFilename(GetFileMgr(), m_pFile->m_Filename);
-	if( file.Open(fullName, "wb") )
+	if( CFileUtils::CanWrite(fullName) && file.Open(fullName, "wb") )
 	{
 		file << m_Frames.GetSize() << (DWORD)m_FrameRate.GetPos() << (DWORD)m_bTransparent << (DWORD)m_bTranslucent << m_Key;
 

@@ -153,6 +153,8 @@ static void BuildDirectoryTree(const char* pszPath)
 		sPathLeft = sPathLeft.Mid(nPos + 1);
 
 		//create the directory
+		if (!CFileUtils::CanWrite(sPathDone))
+			return;
 		_mkdir(sPathDone);
 	}
 }
@@ -172,6 +174,8 @@ static CString BuildFullSourceFile(const char* pszFile)
 static bool MoveFileTo(const char* pSrc, const char* pDest)
 {
 	//now we need to ensure that the directory structure is in place
+	if (!CFileUtils::CanWrite(pSrc) || !CFileUtils::CanWrite(pDest))
+		return false;
 	BuildDirectoryTree(pDest);
 
 	bool bTryCopying = true;
@@ -774,7 +778,7 @@ void CRenameResourceDlg::OnBrowseDestName()
 	CFileDialog	Dlg(	FALSE, 
 						pszCurrFile,
 						sCurrFile,
-						OFN_PATHMUSTEXIST,
+						OFN_PATHMUSTEXIST | OFN_NOTESTFILECREATE,
 						sFilter);
 
 	//now we let the user do their thing...
@@ -1096,7 +1100,9 @@ void CRenameResourceDlg::MoveResources()
 
 		CString sOutFile = BuildFinalFile(pInfo->m_sDestDir, pInfo->m_sDestName);
 
-		MoveFile(BuildFullSourceFile(pInfo->m_sSourceFile), sOutFile);
+		CString source = BuildFullSourceFile(pInfo->m_sSourceFile);
+		if (!CFileUtils::CanWrite(source) || !CFileUtils::CanWrite(sOutFile) || !MoveFile(source, sOutFile))
+			continue;
 
 		//make it writable if applicable
 		if(bMakeWritable)
@@ -1120,7 +1126,9 @@ void CRenameResourceDlg::MoveResources()
 			//see if it has a bitmap
 			if(CFileUtils::DoesFileExist(sBitmapFile))
 			{
-				MoveFile(sBitmapFile, GetPrefabBitmapName(sOutFile));
+				CString bitmapDest = GetPrefabBitmapName(sOutFile);
+				if (CFileUtils::CanWrite(sBitmapFile) && CFileUtils::CanWrite(bitmapDest))
+					MoveFile(sBitmapFile, bitmapDest);
 			}
 		}
 	}

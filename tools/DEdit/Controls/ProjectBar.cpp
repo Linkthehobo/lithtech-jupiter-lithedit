@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 #include "bdefs.h"
 #include "dedit.h"
 #include "projectbar.h"
@@ -269,7 +270,7 @@ bool CProjectBar::CreateFileFromResource(LPCTSTR pResourceID, LPCTSTR pResType, 
 	}
 
 	//now we can write out the data to disk
-	FILE* pFile = fopen(pszFilename, "wb");
+	FILE* pFile = CFileUtils::CanWrite(pszFilename) ? fopen(pszFilename, "wb") : NULL;
 
 	//make sure that we opened the file
 	if(pFile == NULL)
@@ -337,6 +338,8 @@ void CProjectBar::AutoExtractClassIcons()
 
 		//tack on the directory to the end, and create it
 		sCurrDir += sDir;
+		if (!CFileUtils::CanWrite(sCurrDir))
+			return;
 		_mkdir(sCurrDir);
 	}
 
@@ -435,7 +438,7 @@ BOOL CProjectBar::Save()
 	if( strlen(m_ProjectFileName) > 0 )
 	{
 		// Save the project file.
-		if( file.Open(m_ProjectFileName, "wb") )
+		if( CFileUtils::CanWrite(m_ProjectFileName) && file.Open(m_ProjectFileName, "wb") )
 		{
 			GetProject()->SaveProjectFile( file );
 			file.Close();
@@ -1135,7 +1138,7 @@ void CProjectBar::OnPopupCreateNewSprite()
 
 			if( bCreate )
 			{
-				fp = fopen( fullName, "wb" );
+				fp = CFileUtils::CanWrite(fullName) ? fopen(fullName, "wb") : NULL;
 				if( !fp )
 				{
 					str.FormatMessage( IDS_ERRORCREATING_SPRITE, dlg.m_EnteredText );
@@ -1352,7 +1355,7 @@ void CProjectBar::SaveLayoutFile( const char *pPathName )
 	CHelpers::ExtractPathAndFileName( pPathName, directoryName, fileName );
 
 
-	if( file.Open(layoutFilename, "wb") )
+	if( CFileUtils::CanWrite(layoutFilename) && file.Open(layoutFilename, "wb") )
 	{
 		// Write out the CRegionDoc and view descriptions.
 		file << m_RegionDocs.GetSize();

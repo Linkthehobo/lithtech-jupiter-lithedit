@@ -213,6 +213,7 @@ public:
 	//{{AFX_VIRTUAL(CRegionDoc)
 	public:
 	virtual void Serialize(CArchive& ar);   // overridden for document i/o
+	virtual BOOL DoSave(LPCTSTR lpszPathName, BOOL bReplace = TRUE);
 	virtual BOOL OnSaveDocument(LPCTSTR lpszPathName);
 	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
 	virtual void OnCloseDocument();

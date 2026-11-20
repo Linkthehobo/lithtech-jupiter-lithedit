@@ -233,7 +233,7 @@ void CKeyConfigDlg::OnSave()
 
 	//setup the dialog
 	CFileDialog		dlg( FALSE, sExtension, NULL, 
-						 OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, 
+						 OFN_HIDEREADONLY | OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT,
 						 sFilter);
 
 	//if they selected ok, then save it

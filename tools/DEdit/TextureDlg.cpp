@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 // TextureDlg.cpp : implementation file
 //
 
@@ -905,7 +906,7 @@ BOOL CTextureDlg::DoImportOperation(DWORD flags)
 					}
 					else
 					{
-						success = CopyFile( pathName, targetFilename, FALSE );
+						success = (CFileUtils::CanWrite(targetFilename) && CopyFile(pathName, targetFilename, FALSE));
 					}
 
 					if(success) 
@@ -937,7 +938,7 @@ BOOL CTextureDlg::DoImportOperation(DWORD flags)
 				}
 				else
 				{
-					success = CopyFile( pathName, targetFilename, FALSE );
+					success = (CFileUtils::CanWrite(targetFilename) && CopyFile(pathName, targetFilename, FALSE));
 				}
 
 				if(success) 
@@ -1083,7 +1084,7 @@ bool CTextureDlg::DoImportNormalMapOperation()
 		// create the normal map file
 		if( success )
 		{
-			DStream* destFile = streamsim_Open( targetFilename, "wb" );
+			DStream* destFile = CFileUtils::CanWrite(targetFilename) ? streamsim_Open(targetFilename, "wb") : NULL;
 			if( destFile )
 			{
 				bool bAlpha = (Dlg.m_nLuminanceChannel != CImportBumpMapDlg::NONE);
@@ -1238,7 +1239,7 @@ bool CTextureDlg::DoImportBumpMapOperation()
 		// create the bump map file
 		if( success )
 		{
-			DStream* destFile = streamsim_Open( targetFilename, "wb" );
+			DStream* destFile = CFileUtils::CanWrite(targetFilename) ? streamsim_Open(targetFilename, "wb") : NULL;
 			if( destFile )
 			{
 				bool bLuminance = (Dlg.m_nLuminanceChannel != CImportBumpMapDlg::NONE);
@@ -1376,7 +1377,7 @@ bool CTextureDlg::DoImportCubeMapOperation( void )
 		// create the cube map file
 		if( success )
 		{
-			DStream* destFile = streamsim_Open( targetFilename, "wb" );
+			DStream* destFile = CFileUtils::CanWrite(targetFilename) ? streamsim_Open(targetFilename, "wb") : NULL;
 			if( destFile )
 			{
 				SaveCubeMap( bitmaps, destFile );
@@ -1479,7 +1480,7 @@ BOOL CTextureDlg::DoImportMipPcxOperation( )
 	targetName = CString(fileName[0]) + newExtension;
 	targetFilename = dfm_BuildName(m_csCurrentDir, targetName);
 	
-	CHelperFileDlg dlgSave( FALSE, newExtension, LPCTSTR( targetName ), OFN_OVERWRITEPROMPT, newFileMask, this );
+	CHelperFileDlg dlgSave( FALSE, newExtension, LPCTSTR( targetName ), OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, newFileMask, this );
 	tempStr.LoadString( IDS_SAVEDTXFILE );
 	dlgSave.m_ofn.lpstrTitle = LPCTSTR( tempStr );
 	dlgSave.m_ofn.lpstrInitialDir = GetCurDirPath( );
@@ -1550,7 +1551,7 @@ BOOL CTextureDlg::DoExportAllAsBPP_32POperation( )
 		{
 			pcxFilename = dtxFilename.Left(dtxFilename.GetLength()-4) + pcxExt;
 
-			if(!outFile.Open(pcxFilename, "wb"))
+			if(!CFileUtils::CanWrite(pcxFilename) || !outFile.Open(pcxFilename, "wb"))
 			{
 				str.FormatMessage( IDS_ERRORSAVEPCX, pcxFilename );
 				AppMessageBox( str, MB_OK );
@@ -1783,7 +1784,7 @@ BOOL CTextureDlg::DoExport8BitDTXOperation( )
 			{
 				pcxFilename = dtxFilename.Left(dtxFilename.GetLength()-4) + pcxExt;
 
-				if(!outFile.Open(pcxFilename, "wb"))
+				if(!CFileUtils::CanWrite(pcxFilename) || !outFile.Open(pcxFilename, "wb"))
 				{
 					str.FormatMessage( IDS_ERRORSAVEPCX, pcxFilename );
 					AppMessageBox( str, MB_OK );
@@ -1827,7 +1828,7 @@ BOOL CTextureDlg::DoExport8BitDTXOperation( )
 
 		pcxFilename = dfm_BuildName(m_csCurrentDir, CString(dtxName) + pcxExt);
 		pcxName = dtxName + pcxExt;
-		CHelperFileDlg dlgSave( FALSE, pcxExt, LPCTSTR( pcxName ), OFN_OVERWRITEPROMPT, fileMask, this );
+		CHelperFileDlg dlgSave( FALSE, pcxExt, LPCTSTR( pcxName ), OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, fileMask, this );
 		dlgSave.m_ofn.lpstrInitialDir = GetCurDirPath( );
 		if( dlgSave.DoModal( ) == IDOK )
 		{
@@ -1838,7 +1839,7 @@ BOOL CTextureDlg::DoExport8BitDTXOperation( )
 			return FALSE;
 		}
 
-		if(!outFile.Open(pcxFilename, "wb"))
+		if(!CFileUtils::CanWrite(pcxFilename) || !outFile.Open(pcxFilename, "wb"))
 		{
 			str.FormatMessage( IDS_ERRORSAVEDTX, pcxFilename );
 			AppMessageBox( str, MB_OK );
@@ -2148,7 +2149,7 @@ bool CTextureDlg::ProcessTextureReload( BatchTextureScaleInfo* textureInfo, cons
 
 	if( dtx_IsTextureSizeValid( bitmap.m_Width ) && dtx_IsTextureSizeValid( bitmap.m_Height ) )
 	{
-		outFile = streamsim_Open( out, "wb" );
+		outFile = CFileUtils::CanWrite(out) ? streamsim_Open(out, "wb") : NULL;
 		if( outFile )
 		{
 			if( FillTextureWithPcx( &bitmap, dtxData ) )
@@ -2453,7 +2454,7 @@ BOOL CTextureDlg::DoExportPcxOperation( )
 			{
 				pcxFilename = dtxFilename.Left(dtxFilename.GetLength()-4) + pcxExt;
 
-				if(!outFile.Open(pcxFilename, "wb"))
+				if(!CFileUtils::CanWrite(pcxFilename) || !outFile.Open(pcxFilename, "wb"))
 				{
 					str.FormatMessage( IDS_ERRORSAVEPCX, pcxFilename );
 					AppMessageBox( str, MB_OK );
@@ -2497,7 +2498,7 @@ BOOL CTextureDlg::DoExportPcxOperation( )
 
 		pcxFilename = dfm_BuildName(m_csCurrentDir, CString(dtxName) + pcxExt);
 		pcxName = dtxName + pcxExt;
-		CHelperFileDlg dlgSave( FALSE, pcxExt, LPCTSTR( pcxName ), OFN_OVERWRITEPROMPT, fileMask, this );
+		CHelperFileDlg dlgSave( FALSE, pcxExt, LPCTSTR( pcxName ), OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT, fileMask, this );
 		dlgSave.m_ofn.lpstrInitialDir = GetCurDirPath( );
 		if( dlgSave.DoModal( ) == IDOK )
 		{
@@ -2508,7 +2509,7 @@ BOOL CTextureDlg::DoExportPcxOperation( )
 			return FALSE;
 		}
 
-		if(!outFile.Open(pcxFilename, "wb"))
+		if(!CFileUtils::CanWrite(pcxFilename) || !outFile.Open(pcxFilename, "wb"))
 		{
 			str.FormatMessage( IDS_ERRORSAVEPCX, pcxFilename );
 			AppMessageBox( str, MB_OK );
@@ -2780,7 +2781,7 @@ BOOL CTextureDlg::DoTextureProperties( CMoArray<DFileIdent*>& selections )
 			}
 
 			// Save it out.
-			pStream = streamsim_Open((LPCTSTR)fullName, "wb");
+			pStream = CFileUtils::CanWrite((LPCTSTR)fullName) ? streamsim_Open((LPCTSTR)fullName, "wb") : NULL;
 			if(!pStream)
 			{
 				dtx_Destroy(pTexture);
@@ -3044,7 +3045,7 @@ BOOL CTextureDlg::DoCreateAlphaMask(CAMType camType)
 
 
 	// Save the DTX back out.
-	pStream = streamsim_Open(fullName, "wb");
+	pStream = CFileUtils::CanWrite(fullName) ? streamsim_Open(fullName, "wb") : NULL;
 	if(!pStream)
 	{
 		str.FormatMessage(IDS_ERRORSAVEDTX, fullName);
@@ -3128,7 +3129,7 @@ bool CTextureDlg::CopyImageToTexture(
 		{
 			if( dtx_IsTextureSizeValid(bitmap.m_Width) && dtx_IsTextureSizeValid(bitmap.m_Height) )
 			{
-				pStream = streamsim_Open(pTextureFilename, "wb");
+				pStream = CFileUtils::CanWrite(pTextureFilename) ? streamsim_Open(pTextureFilename, "wb") : NULL;
 				if(pStream)
 				{
 					SavePcxAsTexture(&bitmap, pStream, textureFlags);
@@ -3262,7 +3263,7 @@ BOOL CTextureDlg::CopyMipTGAToTexture( const CString *pFileNames, uint32 nNumIma
 	}
 
 	// Save the data!
-	pStream = streamsim_Open(outFilename, "wb");
+	pStream = CFileUtils::CanWrite(outFilename) ? streamsim_Open(outFilename, "wb") : NULL;
 	if(!pStream)
 	{
 		dtx_Destroy(pDtx);	

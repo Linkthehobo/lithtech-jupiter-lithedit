@@ -118,7 +118,7 @@ static uint32 ReplaceInTexture(const char* pszFilename, const CString& sFind, co
 	if(bSave)
 	{
 		//we first need to try and open up this texture
-		ILTStream* pOutStream = streamsim_Open(pszFilename, "wb");
+		ILTStream* pOutStream = CFileUtils::CanWrite(pszFilename) ? streamsim_Open(pszFilename, "wb") : NULL;
 		if(!pOutStream)
 		{
 			dtx_Destroy(pDTX);

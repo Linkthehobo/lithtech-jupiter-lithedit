@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 #include "bdefs.h"
 #include "resource.h"
 #include "EditEffectGroupDlg.h"
@@ -464,6 +465,8 @@ bool CEditEffectGroupDlg::SaveEffectGroup()
 		sName += ".tfg";
 
 	//make sure that the directory exists
+	if (!CFileUtils::CanWrite(GetEffectGroupDir()) || !CFileUtils::CanWrite(sName))
+		return false;
 	_mkdir(GetEffectGroupDir());
 
 	//try and open up the file

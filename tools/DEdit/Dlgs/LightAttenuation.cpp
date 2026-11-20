@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 #include "bdefs.h"
 #include "lightattenuation.h"
 #include "d_filemgr.h"
@@ -637,6 +638,9 @@ bool CLightAttenuationDlg::SavePreset( const LightAttenuationPreset& preset, boo
 {
 	CString presetDir = GetProject()->m_BaseProjectDir + "\\LightAttenuationPresets";
 	CString fullPath = presetDir + "\\" + preset.m_Name + ".lta";
+
+	if (!CFileUtils::CanWrite(presetDir) || !CFileUtils::CanWrite(fullPath))
+		return false;
 
 	// attempt to create the directory
 	if( !CreateDirectory( presetDir, NULL ) && warn )

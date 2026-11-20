@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 // I know, this looks bad but there's a need to share some of these functions
 // with dtxutil and it's a command line utility... getting that to compile was
 // already a spoofing effort (ask terry what spoofing means).  Therefore I 
@@ -274,7 +275,7 @@ BOOL Write8BitDTX(CAbstractIO &file, TextureData *pData, CString* pFilename, boo
 					pTextureData->m_pSections = pPalleteSection;
 					pTextureData->m_Header.m_IFlags |= DTX_SECTIONSFIXED;
 
-					ILTStream *pStream = streamsim_Open((LPCTSTR)(*pFilename), "wb");
+					ILTStream *pStream = CFileUtils::CanWrite((LPCTSTR)(*pFilename)) ? streamsim_Open((LPCTSTR)(*pFilename), "wb") : NULL;
 					if(pStream)
 					{
 						// now save the dtx into a file

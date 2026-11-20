@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -265,7 +266,8 @@ BOOL CModelDlg::DoImportOperation()
 			
 				if( status == IDYES )
 				{
-					CopyFile( pathName, targetFilename, FALSE );
+					if (CFileUtils::CanWrite(targetFilename))
+						CopyFile(pathName, targetFilename, FALSE);
 					AddFileToList(relativeTargetFilename);
 				}
 				else if( status == IDCANCEL )
@@ -275,7 +277,8 @@ BOOL CModelDlg::DoImportOperation()
 			}
 			else
 			{
-				CopyFile( pathName, targetFilename, FALSE );
+				if (CFileUtils::CanWrite(targetFilename))
+					CopyFile(pathName, targetFilename, FALSE);
 				AddFileToList(relativeTargetFilename);
 			}
 		}

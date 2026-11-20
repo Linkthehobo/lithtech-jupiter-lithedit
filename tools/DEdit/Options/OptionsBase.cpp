@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -304,6 +305,8 @@ BOOL COptionsBase::SetStringValueToOptionsFile(LPCSTR strValueName, LPCSTR sValu
 	CString sFile = sBaseDir + "\\" + "dedit.ini";
 
 	// Read the requested option
+	if (!CFileUtils::CanWrite(sFile))
+		return FALSE;
 	BOOL bRet = WritePrivateProfileString("Options", strValueName, sValue, sFile);
 
 	// All done

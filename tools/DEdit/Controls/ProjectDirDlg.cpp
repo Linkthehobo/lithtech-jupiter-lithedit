@@ -24,7 +24,7 @@
 
 
 CProjectDirDlg::CProjectDirDlg( CWnd *pParent ) :
-	CFileDialog(FALSE, NULL, NULL, OFN_HIDEREADONLY, " |.||", pParent)
+	CFileDialog(FALSE, NULL, NULL, OFN_HIDEREADONLY | OFN_NOTESTFILECREATE, " |.||", pParent)
 {
 }
 

@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -1285,7 +1286,7 @@ void CMainFrame::OnCreateRezFile()
 		strcat(baseDirTitle, ".rez");
 		outputFilename = GetProject()->m_BaseProjectDir + ".rez";
 
-		CFileDialog FileDlg(FALSE, "rez", (LPCTSTR)outputFilename, OFN_HIDEREADONLY|OFN_OVERWRITEPROMPT,
+		CFileDialog FileDlg(FALSE, "rez", (LPCTSTR)outputFilename, OFN_HIDEREADONLY | OFN_NOTESTFILECREATE | OFN_OVERWRITEPROMPT,
 			filterStr, GetMainFrame());
 
 		BOOL bSelectFile = TRUE;
@@ -1294,6 +1295,9 @@ void CMainFrame::OnCreateRezFile()
 		{
 			if(FileDlg.DoModal() == IDOK)
 			{
+				if (!CFileUtils::CanWrite(FileDlg.GetPathName()))
+					return;
+
 				//SCHLEGZ 1/23/98: check to see if we have enough space for a rez file
 				
 				//Calculate the size of memory free on disk

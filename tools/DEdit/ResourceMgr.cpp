@@ -1,3 +1,4 @@
+#include "FileUtils.h"
 //
 //   (c) 1998-1999 Monolith Productions, Inc.  All Rights Reserved
 //
@@ -87,7 +88,7 @@ BOOL CResourceMgr::CreateDir( CString path, resource_type resType )
 	}
 
 	fullDirPath = dfm_GetFullFilename(GetFileMgr(), path);
-	if( !CreateDirectory(fullDirPath, NULL) )
+	if( !CFileUtils::CanWrite(fullDirPath) || !CreateDirectory(fullDirPath, NULL) )
 	{
 		if (GetLastError() != ERROR_ALREADY_EXISTS)
 		{
@@ -106,7 +107,7 @@ BOOL CResourceMgr::CreateDir( CString path, resource_type resType )
 			fullName = dfm_BuildName( path, fileNameArray[i] );
 			fullPath = dfm_GetFullFilename( GetFileMgr(), fullName );
 
-			if( fp = fopen( (LPCTSTR)fullPath, "wb") )
+			if( fp = (CFileUtils::CanWrite((LPCTSTR)fullPath) ? fopen((LPCTSTR)fullPath, "wb") : NULL) )
 				fclose(fp);
 			else
 				return FALSE;
