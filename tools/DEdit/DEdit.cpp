@@ -44,6 +44,8 @@
 #include "optionsmisc.h"
 #include "ltamgr.h"
 #include <locale.h>
+#include <psapi.h>
+#pragma comment(lib, "psapi.lib")
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -163,6 +165,15 @@ static void ProcessSpecialArgs()
 }
 
 /////////////////////////////////////////////////////////////////////////////
+static void CountRegionNodes(CWorldNode* node, unsigned& nodes, unsigned depth, unsigned& maxDepth)
+{
+	++nodes;
+	if (depth > maxDepth)
+		maxDepth = depth;
+	for (GPOS pos = node->m_Children; pos;)
+		CountRegionNodes(node->m_Children.GetNext(pos), nodes, depth + 1, maxDepth);
+}
+
 // The one and only CDEditApp object
 
 CDEditApp theApp;
@@ -178,6 +189,58 @@ BOOL CDEditApp::InitInstance()
 		if (__argc != 4)
 			ExitProcess(2);
 		ExitProcess(CFileUtils::CanWrite(__argv[2], false, __argv[3]) ? 0 : 1);
+	}
+
+	// Measure the native region serializer without starting the editor UI.
+	if (__argc > 1 && strcmp(__argv[1], "--measure-lta") == 0)
+	{
+		if (__argc != 4 || !CFileUtils::CanWrite(__argv[3], false))
+			ExitProcess(2);
+
+		CEditRegion region;
+		uint32 version;
+		LARGE_INTEGER frequency, start, loaded, saved;
+		QueryPerformanceFrequency(&frequency);
+		QueryPerformanceCounter(&start);
+		if (region.LoadLTA(__argv[2], nullptr, version) != REGIONLOAD_OK)
+			ExitProcess(3);
+		QueryPerformanceCounter(&loaded);
+		CLTAFile output(__argv[3], false, false);
+		if (!output.IsValid())
+			ExitProcess(4);
+		region.SaveLTA(&output);
+		if (!output.Close())
+			ExitProcess(4);
+		QueryPerformanceCounter(&saved);
+
+		unsigned brushes = 0, polygons = 0, vertices = 0, nodes = 0, depth = 0, renderOnly = 0;
+		for (LPOS pos = region.m_Brushes; pos;)
+		{
+			CEditBrush* brush = region.m_Brushes.GetNext(pos);
+			const auto* type = static_cast<CStringProp*>(brush->m_PropList.GetMatchingProp("Type", LT_PT_STRING));
+			if (type && _stricmp(type->m_String, "RenderOnly") == 0)
+				++renderOnly;
+			++brushes;
+			polygons += brush->m_Polies.GetSize();
+			vertices += brush->m_Points.GetSize();
+		}
+		CountRegionNodes(region.GetRootNode(), nodes, 0, depth);
+		PROCESS_MEMORY_COUNTERS memory = {};
+		if (!GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory)))
+			ExitProcess(5);
+		LARGE_INTEGER rebuildStart, rebuilt;
+		QueryPerformanceCounter(&rebuildStart);
+		for (LPOS pos = region.m_Brushes; pos;)
+			region.UpdateBrushGeometry(region.m_Brushes.GetNext(pos));
+		QueryPerformanceCounter(&rebuilt);
+		printf("%.3f,%.3f,%llu,%u,%u,%u,%u,%u,%u,%.3f\n",
+			1000.0 * (loaded.QuadPart - start.QuadPart) / frequency.QuadPart,
+			1000.0 * (saved.QuadPart - loaded.QuadPart) / frequency.QuadPart,
+			static_cast<unsigned long long>(memory.PeakWorkingSetSize),
+			brushes, polygons, vertices, nodes, depth, renderOnly,
+			1000.0 * (rebuilt.QuadPart - rebuildStart.QuadPart) / frequency.QuadPart);
+		fflush(stdout);
+		ExitProcess(0);
 	}
 
 	// Round-trip a world without opening an editor window.

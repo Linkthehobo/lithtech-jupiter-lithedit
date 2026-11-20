@@ -625,10 +625,34 @@ CPropListContainer::CPropListContainer()
 	Init();
 }
 
-void CPropListContainer::Init()
+void CPropListContainer::Init(bool indexUnfiltered)
 {
 	m_propList.Term();
 	m_propList.Init();
+	m_byFirstString.clear();
+	m_indexUnfiltered = indexUnfiltered;
+}
+
+// Equal lists have equal values at the first string property. SameAs still
+// decides equality, and candidates retain their original insertion order.
+static const char* FirstString(CPropList* list)
+{
+	for (int i = 0; i < list->GetSize(); ++i)
+	{
+		CBaseProp* prop = list->GetAt(i);
+		if (prop->GetType() == LT_PT_STRING)
+			return static_cast<CStringProp*>(prop)->GetString();
+	}
+	return "";
+}
+
+uint32 CPropListContainer::Append(CPropList* propList)
+{
+	const uint32 index = m_propList.GetSize();
+	if (m_indexUnfiltered)
+		m_byFirstString[FirstString(propList)].push_back(index);
+	m_propList.Push(propList);
+	return index;
 }
 
 uint32 CPropListContainer::AddPropList(CPropList* propList, uint32 nNumFilter, const char** pszFilter)
@@ -641,26 +665,27 @@ uint32 CPropListContainer::AddPropList(CPropList* propList, uint32 nNumFilter, c
 			return i;
 	}
 
-	m_propList.Push(propList);
-	return size;
+	return Append(propList);
 }
 
 uint32 CPropListContainer::AddPropList(CPropList* propList, bool alwaysAdd)
 {
-	const uint32 size = m_propList.GetSize();
-
-	// don't look for matching properties if alwaysAdd is true
-	if( !alwaysAdd )
+	if (!alwaysAdd && m_indexUnfiltered)
 	{
-		for( uint32 i = 0; i < size; i++ )
-		{
-			if( m_propList[i]->SameAs(propList) )
+		const auto candidates = m_byFirstString.find(FirstString(propList));
+		if (candidates != m_byFirstString.end())
+			for (uint32 i : candidates->second)
+				if (m_propList[i]->SameAs(propList))
+					return i;
+	}
+	else if (!alwaysAdd)
+	{
+		for (uint32 i = 0; i < m_propList.GetSize(); ++i)
+			if (m_propList[i]->SameAs(propList))
 				return i;
-		}
 	}
 
-	m_propList.Push(propList);
-	return size;
+	return Append(propList);
 }
 
 void CPropListContainer::UnloadFromMemory()

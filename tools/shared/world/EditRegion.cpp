@@ -790,7 +790,7 @@ void CEditRegion::SaveLTA(CLTAFile* pFile )
 	pFile->WriteStr(") )" );
 
 	PrependTabs(pFile, 1);
-	g_propListContainer.Init();
+	g_propListContainer.Init(true);
 	pFile->WriteStr("( nodehierarchy " );
 		RecurseAndSaveNodeLTA( pFile, &m_RootNode,2);
 	PrependTabs(pFile, 1);

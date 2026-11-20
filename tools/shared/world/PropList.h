@@ -27,6 +27,9 @@
 	// Property types.
 	#include "ltserverobj.h"
 	#include <cstring>
+	#include <map>
+	#include <string>
+	#include <vector>
 
 	// Property lists share storage when saved. Keep distinct float encodings
 	// (including signed zero) in distinct lists.
@@ -338,7 +341,7 @@ class CPropListContainer
 {
 public:
 			CPropListContainer();
-	void	Init();
+	void	Init(bool indexUnfiltered = false);
 	uint32	AddPropList(CPropList* propList, uint32 nNumFilters, const char** pszFilters);
 	uint32	AddPropList(CPropList* propList, bool alwaysAdd=false);
 
@@ -348,6 +351,17 @@ public:
 	CPropList* GetElem(uint32 index) {return m_propList[index];} 
 	void	UnloadFromMemory();
 private:
+	struct CaseInsensitiveLess
+	{
+		bool operator()(const std::string& left, const std::string& right) const
+		{
+			return _stricmp(left.c_str(), right.c_str()) < 0;
+		}
+	};
+
+	uint32 Append(CPropList* propList);
+	bool m_indexUnfiltered;
+	std::map<std::string, std::vector<uint32>, CaseInsensitiveLess> m_byFirstString;
 	CMoArray<CPropList*> m_propList;
 };
 
