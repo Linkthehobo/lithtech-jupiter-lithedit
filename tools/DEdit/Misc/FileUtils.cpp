@@ -77,12 +77,15 @@ namespace
 bool CFileUtils::CanWrite(const char* path, bool showMessage, const char* extraProtectedRoot)
 {
 	static const char* const names[] = {
-		"ProtectedSamplesRoot", "ProtectedSdkRoot", "ProtectedAssetsRoot"
+		"ProtectedSamplesRoot", "ProtectedSdkRoot", "ProtectedAssetsRoot",
+		"ProtectedFomrWorldsRoot", "ProtectedSdkWorldsRoot"
 	};
 	static const char* const defaults[] = {
 		"C:\\FoM-RE\\fomr\\samples",
 		"C:\\FoM-RE\\fom_tools_sdk",
-		"C:\\FoM-RE\\fomr\\lithedit\\run\\assets"
+		"C:\\FoM-RE\\fomr\\lithedit\\run\\assets",
+		"C:\\FoM-RE\\fomr\\lithedit\\dedit_project\\Worlds\\fomr",
+		"C:\\FoM-RE\\fomr\\lithedit\\dedit_project\\Worlds\\sdk"
 	};
 	static const char registryKey[] = "Software\\LithTech Inc.\\Jupiter\\DEdit";
 

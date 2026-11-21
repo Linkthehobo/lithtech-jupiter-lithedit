@@ -1339,16 +1339,11 @@ void CRegionDoc::SynchronizePropertyLists( CEditRegion *pRegion, bool bForceSync
 
 bool CRegionDoc::CheckSynchronize()
 {
-	if( AppMessageBox(IDS_OUTOFDATEOBJECTS, MB_YESNO) == IDYES )
-	{
-		m_bCanSynchronize = TRUE;
-	}
-	else
-	{
-		m_bCanSynchronize = FALSE;
-	}
-
-	return m_bCanSynchronize;
+	m_bCanSynchronize = FALSE;
+	CString message;
+	message.Format("DEdit skipped object property synchronization for %s.\n", (LPCSTR)m_FileName);
+	OutputDebugStringA(message);
+	return false;
 }
 
 
