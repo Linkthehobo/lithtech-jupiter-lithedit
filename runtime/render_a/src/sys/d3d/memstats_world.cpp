@@ -3,6 +3,9 @@
 
 #include "precompile.h"
 
+#include "de_world.h"
+#include "d3d_texture.h"
+#include "renderstruct.h"
 #include "memstats_world.h"
 
 #include "strtools.h"
@@ -109,6 +112,15 @@ CMemStats_World &CMemStats_World::operator+=(const CMemStats_World &cOther)
 		m_cKnownTextures.insert(cOther.m_cKnownTextures.begin(), cOther.m_cKnownTextures.end());
 
 	return *this;
+}
+
+void CMemStats_World::CountSharedTexture(SharedTexture *pTexture)
+{
+	if (pTexture && pTexture->m_pRenderData)
+	{
+		const RTexture *pRenderTexture = static_cast<const RTexture*>(pTexture->m_pRenderData);
+		CountTexture(g_pStruct->GetTextureName(pTexture), pRenderTexture->GetMemoryUse());
+	}
 }
 
 void CMemStats_World::CountTexture(const char *pName, uint32 nDataSize)

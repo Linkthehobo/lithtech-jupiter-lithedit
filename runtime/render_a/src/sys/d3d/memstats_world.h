@@ -6,6 +6,8 @@
 
 #include <set>
 
+class SharedTexture;
+
 class CMemStats_World
 {
 public:
@@ -20,6 +22,7 @@ public:
 
 	// Accumulate the given texture into the count, filtering out duplicates
 	void CountTexture(const char *pName, uint32 nDataSize);
+	void CountSharedTexture(SharedTexture *pTexture);
 
 	// Consider the textures from another stats container to already be "used"
 	void FilterTextures(const CMemStats_World &cOther);

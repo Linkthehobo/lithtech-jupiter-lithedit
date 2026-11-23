@@ -681,8 +681,7 @@ void CRenderShader_Lightmap_Texture::GetMemStats(CMemStats_World &cMemStats) con
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
 	}
 }
 
@@ -914,10 +913,8 @@ void CRenderShader_Lightmap_Texture_Detail::GetMemStats(CMemStats_World &cMemSta
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_Detail)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_Detail)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_Detail) : NULL);
 	}
 }
 
@@ -1134,10 +1131,8 @@ void CRenderShader_Lightmap_Texture_EnvMap::GetMemStats(CMemStats_World &cMemSta
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap) : NULL);
 	}
 }
 
@@ -1439,14 +1434,11 @@ void CRenderShader_Lightmap_Texture_EnvBumpMap::GetMemStats(CMemStats_World &cMe
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap) : NULL);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap) : NULL);
 	}
 }
 
@@ -1640,11 +1632,9 @@ void CRenderShader_Lightmap_Texture_DualTexture::GetMemStats(CMemStats_World &cM
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture0->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture0), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture0);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture1->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture1), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture1);
 	}
 }
 
@@ -1914,11 +1904,9 @@ void CRenderShader_Lightmap_Texture_DOT3BumpMap::GetMemStats(CMemStats_World &cM
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap) : NULL);
 	}
 }
 
@@ -2256,14 +2244,11 @@ void CRenderShader_Lightmap_Texture_DOT3EnvBumpMap::GetMemStats(CMemStats_World 
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		const CInternalSection &cSection = *iCurSection;
-		const RTexture* pRTexture = (const RTexture*)cSection.m_pTexture->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_EnvMap) : NULL);
 
-		pRTexture = (const RTexture*)cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)->m_pRenderData;
-		cMemStats.CountTexture(g_pStruct->GetTextureName(cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap)), pRTexture->GetMemoryUse());
+		cMemStats.CountSharedTexture(cSection.m_pTexture ? cSection.m_pTexture->GetLinkedTexture(eLinkedTex_BumpMap) : NULL);
 	}
 }
 
