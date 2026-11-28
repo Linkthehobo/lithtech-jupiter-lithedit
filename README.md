@@ -1,3 +1,13 @@
+About this fork
+===============
+
+This is a fork of [jsj2008/lithtech](https://github.com/jsj2008/lithtech) used to build
+[LithEdit](https://github.com/Linkthehobo/lithedit), an offline LithTech map editor. Branch `lithedit`
+holds its build fixes and DEdit/PreProcessor/engine changes. Licensing follows upstream: the engine
+code comes from what upstream calls the apparent GPL release of LithTech Jupiter Ex, and the
+changes made in this fork are offered under the GNU GPL v2 or later. No game assets were added.
+Not supported; issues are off.
+
 lithtech
 ========
 
